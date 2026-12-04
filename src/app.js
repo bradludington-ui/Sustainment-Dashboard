@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.11';
+const VERSION = 'v1.12';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -38,7 +38,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('sdash.' + k, JSON.stringify(v)); } catch {} },
 };
 
-// ---- the marks. ORBIT's and APEX's are their own logos; the hub's is the same family: a ring, a satellite, and tiles.
+// ---- the marks. APEX's is its own logo; the hub's is the same family: a ring, a satellite, and tiles.
 let _uid = 0;
 function ringMark(inner, label) {
   const id = 'm' + (++_uid);
@@ -51,12 +51,6 @@ const glyph = d => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stro
 const ICONS = {
   hub: () => ringMark('<rect x="35" y="35" width="13" height="13" rx="2.5" fill="currentColor"/><rect x="52" y="35" width="13" height="13" rx="2.5" fill="currentColor"/>'
     + '<rect x="35" y="52" width="13" height="13" rx="2.5" fill="currentColor"/><rect x="52" y="52" width="13" height="13" rx="2.5" fill="currentColor"/>', 'Sustainment Dashboard'),
-  orbit: () => {
-    const id = 'm' + (++_uid);
-    return '<svg viewBox="0 0 100 100" role="img" aria-label="ORBIT"><mask id="' + id + '" maskUnits="userSpaceOnUse" x="1" y="1" width="98" height="98"><rect x="1" y="1" width="98" height="98" fill="#fff"/>'
-      + '<circle cx="80.21" cy="26.4" r="16.3" fill="#000"/></mask><circle cx="50" cy="50" r="38.33" fill="none" stroke="currentColor" stroke-width="17.34" mask="url(#' + id + ')"/>'
-      + '<circle cx="50" cy="50" r="8.32" fill="currentColor"/><circle cx="80.21" cy="26.4" r="10.75" fill="var(--mark-accent, currentColor)"/></svg>';
-  },
   apex: () => {
     const a = 'm' + (++_uid), b = 'm' + (++_uid);
     return '<svg viewBox="0 0 100 100" role="img" aria-label="APEX"><mask id="' + a + '" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><circle cx="82.31" cy="24.76" r="13.4" fill="#000"/></mask>'
@@ -241,7 +235,8 @@ const ckey = c => 'c:' + (c.id || String(c.name || '').toLowerCase().replace(/[^
 const tabSecs = () => cats().filter(k => k.tab);
 const glossary = () => CATALOG.glossary || [];
 const glossOn = () => glossary().length > 0 || editing();
-const tabOk = v => v === 'all' || v === 'tools' || !!KIND[v] || (v === 'gloss' && glossOn()) || (v.startsWith('s:') && tabSecs().some(k => 's:' + k.id === v));
+const toolsTabOn = () => tools().length > 1;
+const tabOk = v => v === 'all' || (v === 'tools' && toolsTabOn()) || !!KIND[v] || (v === 'gloss' && glossOn()) || (v.startsWith('s:') && tabSecs().some(k => 's:' + k.id === v));
 if (!tabOk(S.tab)) S.tab = 'all';
 if (S.status !== 'all' && !STATUS[S.status]) S.status = 'all';
 const pins = () => { const p = store.get('pins', []); return Array.isArray(p) ? p : []; };
@@ -324,6 +319,25 @@ function toolTile(t) {
   return ok
     ? '<a class="ttile" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">' + inner + '</a>'
     : '<div class="ttile off" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" title="' + (t.status === 'live' ? 'This tool’s Teams link has not been set yet' : 'Not open yet') + '">' + inner + '</div>';
+}
+// the one tool, given the top of Everything (Brad, 4 Dec 2026: "just leave APEX ... a bigger logo ... good but
+// professional"). The whole panel is not one link, so the buttons stay buttons and the text can be read and copied.
+function toolFeature(t) {
+  const st = STATUS[t.status] || { label: t.status || 'Unknown', cls: 'st-planned' }, ok = linkOk(t.url), a = areaOf(t);
+  const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const feats = (t.features || []).slice(0, 4).map(f => '<li>' + tick + '<span>' + hl(f) + '</span></li>').join('');
+  const acts = ok
+    ? '<a class="btn pri big" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">Open ' + esc(t.name) + UI.open + '</a>'
+      + '<button type="button" class="btn ghost" data-copy="' + esc(t.id) + '">' + UI.copy + 'Copy link</button>'
+    : '<span class="btn big" aria-disabled="true" role="link">' + (t.status === 'live' ? 'Link not set' : 'Not open yet') + '</span>'
+      + '<span class="fnote">' + (t.status === 'live' ? 'Its link has not been set yet. Edit links › the pencil sets it.' : 'Not open yet.') + '</span>';
+  return '<section class="feature' + (ok ? '' : ' off') + '" aria-labelledby="ft-' + esc(t.id) + '">'
+    + '<div class="fmark">' + iconOf(t) + '</div>'
+    + '<div class="fbody"><p class="feyebrow">' + (a ? esc(a.name) : 'Tool') + '<span class="st ' + st.cls + '">' + esc(st.label) + '</span></p>'
+    + '<h2 id="ft-' + esc(t.id) + '">' + hl(t.name) + (t.full ? '<span class="ffull">' + hl(t.full) + '</span>' : '') + '</h2>'
+    + '<p class="ftag">' + hl(t.tagline) + '</p>'
+    + (feats ? '<ul class="fchk" aria-label="What is inside">' + feats + '</ul>' : '') + '</div>'
+    + '<div class="facts">' + acts + (editing() ? HOOK('toolActs', t) : '') + '</div></section>';
 }
 function toolsTab() {
   const chip = (v, l) => '<button type="button" class="chip" data-status="' + v + '" aria-pressed="' + (S.status === v) + '">' + esc(l) + '</button>';
@@ -419,7 +433,7 @@ function pinnedHtml() {
 function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function tabsHtml() {
   const t = (v, label, n) => '<button type="button" class="tab" data-tab="' + esc(v) + '" aria-pressed="' + (S.tab === v) + '">' + esc(label) + '<i>' + n + '</i></button>';
-  return '<div class="tabs" role="group" aria-label="Show">' + t('all', 'Everything', tools().length + citems().length) + t('tools', 'Tools', tools().length)
+  return '<div class="tabs" role="group" aria-label="Show">' + t('all', 'Everything', tools().length + citems().length) + (toolsTabOn() ? t('tools', 'Tools', tools().length) : '')
     + Object.keys(KIND).map(k => t(k, KIND[k].label, tabLinks(k).length)).join('')
     + tabSecs().map(g => t('s:' + g.id, g.tabName || g.name.replace(/\s+employees$/i, ''), citems().filter(c => c.category === g.id).length)).join('')
     + (glossOn() ? t('gloss', 'Glossary', glossary().length) : '') + '</div>';
@@ -433,7 +447,7 @@ function searchHtml() {
   const n = ts.length + ls.length + gs.length;
   let h = '<p class="shown big" role="status">' + n + ' result' + (n === 1 ? '' : 's') + ' for “' + esc(S.q) + '” in ' + (S.tab === 'gloss' ? 'the glossary' : scope)
     + (S.tab !== 'all' ? ' · <button type="button" class="lnk" data-tab="all">search everything</button>' : '') + '</p>';
-  if (ts.length) h += '<h2 class="sh">Tools</h2><div class="trow">' + ts.map(toolTile).join('') + '</div>';
+  if (ts.length) h += '<h2 class="sh">' + (toolsTabOn() ? 'Tools' : 'Tool') + '</h2><div class="trow">' + ts.map(toolTile).join('') + '</div>';
   if (ls.length) h += '<h2 class="sh">Links</h2>' + catalogCards(ls, { byKind: true });
   if (gs.length) h += '<h2 class="sh">Glossary</h2><div class="gloss">' + glossHtml(gs) + '</div>';
   if (!n) h += '<div class="empty">Nothing matches. Try fewer words, or clear the search (Esc).'
@@ -496,8 +510,8 @@ function mainHtml() {
   if (S.tab === 'gloss') return glossTab();
   // Everything
   const T = tools().slice().sort(byStatus);
-  return newsHtml() + recentHtml() + pinnedHtml()
-    + '<h2 class="sh">Tools<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small></h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>'
+  const row = T.length > 1 ? '<h2 class="sh">Tools<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small></h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>' : '';
+  return (T.length === 1 ? toolFeature(T[0]) : '') + newsHtml() + recentHtml() + pinnedHtml() + row
     + '<h2 class="sh">Catalog<small>' + cats().length + ' sections · ' + citems().length + ' links</small></h2>'
     + (catalogCards(citems(), { cap: true }) || '<div class="empty">No links yet.</div>') + (editing() ? HOOK('catalogFoot') : '');
 }

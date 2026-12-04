@@ -29,7 +29,7 @@ try { vm.runInNewContext(readFileSync(join(ROOT, 'src/tools.js'), 'utf8') + '\n;
 const D = ctx.DASH;
 if (D) {
   const STATUS = ['live', 'dev', 'planned'];
-  const ICONS = ['orbit', 'apex', 'contract', 'budget', 'chart', 'doc', 'grid'];
+  const ICONS = ['apex', 'contract', 'budget', 'chart', 'doc', 'grid'];
   const areas = new Set();
   for (const a of D.areas || []) {
     if (!a.id || !a.name) fail('an area has no id or name: ' + JSON.stringify(a));

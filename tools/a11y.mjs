@@ -48,7 +48,7 @@ for (const [w, h] of [[1366, 768], [420, 900]]) {
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem('sdash.pins', JSON.stringify(['c:training-schedule', 'c:mypay'])); localStorage.setItem('sdash.recent', JSON.stringify(['c:dd-448'])); });
   await p.reload();
   await scan(p, w + ' Everything');
-  for (const tab of ['tools', 'files', 'web', 'forms', 's:af', 's:training', 'gloss']) { await p.click('.tabs [data-tab="' + tab + '"]'); await scan(p, w + ' ' + tab); }
+  for (const tab of ['files', 'web', 'forms', 's:af', 's:training', 'gloss']) { await p.click('.tabs [data-tab="' + tab + '"]'); await scan(p, w + ' ' + tab); }
   await p.click('.tabs [data-tab="all"]'); await p.fill('#q', 'pay'); await p.dispatchEvent('#q', 'input'); await scan(p, w + ' search');
   await p.fill('#q', ''); await p.dispatchEvent('#q', 'input');
   await p.click('#helpBtn'); await p.click('#hdlg summary'); await scan(p, w + ' Help'); await p.keyboard.press('Escape');

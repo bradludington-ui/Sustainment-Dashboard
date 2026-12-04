@@ -14,7 +14,7 @@
 //   url       the tool's link in Teams. In Teams: the file's ⋯ menu › Copy link, and paste it here.
 //             Leave it '' until there is one: the card says "Link not set" rather than pointing nowhere.
 //             Only https:// links are accepted.
-//   icon      'orbit', 'apex', 'contract', 'budget', 'chart', 'doc' or 'grid'
+//   icon      'apex', 'contract', 'budget', 'chart', 'doc' or 'grid'
 //
 // Links to other things (trackers, briefings, references, other dashboards) go in catalog.js, not here.
 //
@@ -23,25 +23,13 @@
 const DASH = {
   title: 'Sustainment Dashboard',
   subtitle: 'Every sustainment tool, one place to start',
+  // With one tool it is the feature panel at the top of Everything; a second tool brings back the Tools row and tab.
 
   areas: [
-    { id: 'plan',      name: 'Out-year planning',      blurb: 'The FYDP: requirements, priorities and the five-year spend plan.' },
     { id: 'exec',      name: 'Active-year execution',  blurb: 'This year’s money: the spend plan, obligations and the budget behind them.' },
-    { id: 'contracts', name: 'Contracts',              blurb: 'Contract actions, awards and what each one carries.' },
   ],
 
   tools: [
-    {
-      id: 'orbit',
-      name: 'ORBIT',
-      full: 'Out-year Requirements & Budget Integration Tool',
-      tagline: 'The five-year spend plan across every appropriation: requirements ranked, funded and locked by PPBE cycle.',
-      features: ['Prioritization board and RECORD panel', 'FYDP spend plan and disconnects', 'PPBE cycles, positions and locks', 'PMO copies and submittals'],
-      area: 'plan',
-      status: 'live',
-      url: '',
-      icon: 'orbit',
-    },
     {
       id: 'apex',
       name: 'APEX',
@@ -52,28 +40,6 @@ const DASH = {
       status: 'live',
       url: '',
       icon: 'apex',
-    },
-    {
-      id: 'spend-budget',
-      name: 'Spend Plan to Budget',
-      full: 'Spend plan against budget authority',
-      tagline: 'Where the spend plan stands against the budget: what is planned, what is authorized, and the gap.',
-      features: [],
-      area: 'exec',
-      status: 'dev',
-      url: '',
-      icon: 'budget',
-    },
-    {
-      id: 'contracts',
-      name: 'Contract Tracker',
-      full: '',
-      tagline: 'Every contract action in one list: what it is, where it stands, and when it lands.',
-      features: [],
-      area: 'contracts',
-      status: 'dev',
-      url: '',
-      icon: 'contract',
     },
   ],
 

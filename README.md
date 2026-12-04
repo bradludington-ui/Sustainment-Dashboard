@@ -1,8 +1,8 @@
 # Sustainment Dashboard
 
 The entry point for every sustainment tool and the office's most-used files, websites and forms: a welcome band with one
-search box and tabs (Everything, Tools, Files, Websites, Forms, Air Force, Navy), your pinned links as tiles, the tools,
-and the catalog as colour-headed section cards. It wears the same Harbor colours, navy menu and ring-and-satellite marks as ORBIT and APEX.
+search box and tabs (Everything, Files, Websites, Forms, Air Force, Navy), APEX as a panel with its logo, your pinned
+links as tiles, and the catalog as colour-headed section cards. It wears the same Harbor colours, navy menu and ring-and-satellite marks as ORBIT and APEX.
 
 **It holds no data.** It is a list of links. It remembers, in your browser only, which links you pinned and opened lately.
 
@@ -23,9 +23,9 @@ Everything the page shows comes from one file, **`src/tools.js`**. Its header ex
 3. `npm run check` makes sure the list is well formed and the page loads nothing from outside itself.
 4. Commit both files and upload the new `sustainment-dashboard.html` to Teams over the old one.
 
-**Changing a tool's link without a new build (v1.9).** In the page, **✎ Edit links** puts a pencil on each tile of the
-Tools row (on the Everything tab). Type where the tool lives: a web address (`https://…`) or a network path
-(`\\server\share\Dashboards\APEX.html`, `S:\Budget\ORBIT.html`); **Try it** opens it, and **Save** keeps it in the
+**Changing a tool's link without a new build (v1.9).** In the page, **✎ Edit links** puts a pencil on the APEX panel
+(on the Everything tab; with more than one tool, on each tile of the Tools row). Type where the tool lives: a web address (`https://…`) or a network path
+(`\\server\share\Dashboards\APEX.html`, `S:\Budget\APEX.html`); **Try it** opens it, and **Save** keeps it in the
 file, merged like any other link. That link wins over the one in `tools.js`; **Use the built-in link** goes back to it.
 Catalog links, announcements and glossary links take a network path too.
 
