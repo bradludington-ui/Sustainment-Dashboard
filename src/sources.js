@@ -12,6 +12,5 @@
 
 const SOURCES = {
   hub:   { repo: 'bradludington-ui/sustainment-dashboard', path: 'sustainment-dashboard.html',     branch: 'main', version: 'v1',    notes: '' },
-  orbit: { repo: 'bradludington-ui/orbit-board',           path: 'prioritization-board-grid.html', branch: 'main', version: 'v2.17', notes: 'NEXT-VERSION.md' },
   apex:  { repo: 'bradludington-ui/orbit-board',           path: 'apex/apex.html',                 branch: 'main', version: '',      notes: '' },
 };

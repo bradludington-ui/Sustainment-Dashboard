@@ -330,3 +330,29 @@ ol.steps li{margin:0 0 8px}
 .smore{display:block;width:100%;padding:9px 14px;border:0;border-top:1px solid #edf0f4;background:#f7f9fb;color:var(--slink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .smore:hover{background:var(--ssel)}
 .smore:focus-visible{outline-offset:-3px}
+
+/* the one tool, at the top of Everything: its logo large on the hero's navy, then what it is, then one clear way in */
+.feature{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;margin:20px 0 0;border-radius:var(--r);background:var(--card);
+  border:1px solid var(--cardLine);box-shadow:var(--shadow);overflow:hidden}
+.feature.off{border-style:dashed;box-shadow:none}
+.fmark{display:grid;place-items:center;width:128px;padding:16px;box-sizing:border-box;color:#fff;--mark-accent:#8fc1ec;
+  background:radial-gradient(circle at 80% 10%,#3b6a94 0%,var(--acc) 62%)}
+.fmark svg{width:76px;height:76px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.fbody{padding:14px 22px;min-width:0}
+.feyebrow{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--a-exec)}
+.feyebrow .st{margin-left:0;letter-spacing:0;text-transform:none}
+.feature h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0;font-size:26px;line-height:1.15;letter-spacing:.02em;color:var(--acc)}
+.ffull{font-size:15px;font-weight:600;letter-spacing:0;color:var(--smut)}
+.ftag{margin:6px 0 0;max-width:70ch;font-size:14px;color:var(--sink)}
+.fchk{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:4px 24px;margin:10px 0 0;padding:0;list-style:none;font-size:13px;color:var(--sink)}
+.fchk li{display:flex;align-items:center;gap:8px}
+.fchk svg{flex:none;width:16px;height:16px;padding:2px;border-radius:50%;background:var(--soft);color:var(--slink)}
+.facts{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;padding:14px 22px;border-left:1px solid var(--cardLine);background:#fff;min-width:180px;box-sizing:border-box}
+.btn.big{justify-content:center;min-height:42px;padding:8px 20px;font-size:15px;border-radius:10px}
+.btn.big svg{width:17px;height:17px}
+.btn.ghost{justify-content:center;background:none}
+.fnote{max-width:200px;font-size:12.5px;color:var(--smut)}
+.facts .ttedit{align-self:center}
+@media (max-width:900px){.feature{grid-template-columns:auto minmax(0,1fr)}.facts{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;border-left:0;border-top:1px solid var(--cardLine)}}
+@media (max-width:560px){.feature{grid-template-columns:1fr}.fmark{width:auto;padding:14px}.fmark svg{width:64px;height:64px}.fchk{grid-template-columns:1fr}.feature h2{font-size:24px}}
+@media print{.feature{box-shadow:none;break-inside:avoid}}

@@ -90,8 +90,10 @@ await q.click('.tabs [data-tab="web"]');
 ok((await q.$$eval('#main .lrow .cname', a => a.map(x => x.textContent))).includes('DTS'), 'Websites tab shows websites');
 await q.click('.tabs [data-tab="all"]'); await q.fill('#q', 'pay'); await q.press('#q', 'Enter');
 ok((await q.$$eval('#main .lrow .cname', a => a.map(x => x.textContent))).some(t => /myPay/.test(t)), 'search finds a link from Everything');
-await q.fill('#q', 'orbit'); await q.press('#q', 'Enter');
-ok((await q.$$eval('#main .ttile b', a => a.map(x => x.textContent))).some(t => /ORBIT/.test(t)), 'search finds a tool');
+await q.fill('#q', ''); await q.dispatchEvent('#q', 'input');
+ok(!(await q.$('.tabs [data-tab="tools"]')) && await q.$eval('#main .feature h2', e => /^APEX/.test(e.textContent)), 'one tool: no Tools tab, APEX is the panel at the top of Everything');
+await q.fill('#q', 'apex'); await q.press('#q', 'Enter');
+ok((await q.$$eval('#main .ttile b', a => a.map(x => x.textContent))).some(t => /APEX/.test(t)), 'search finds a tool');
 await q.fill('#q', ''); await q.dispatchEvent('#q', 'input');
 await q.click('.lrow [data-pin="c:dts"]');
 ok((await q.$$eval('.fav .ftile span', a => a.map(x => x.textContent))).includes('DTS'), 'starring a link makes a pinned tile');
@@ -337,11 +339,11 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await settle(Dp); await Dp.goto('file://' + D + 'fileB.html');
   const dn = await Dp.$$eval('#main .lrow .cname', a => a.map(x => x.textContent));
   ok(dn.includes('Draft D') && dn.includes('From A') && dn.includes('From B') && /Unsaved/.test(await Dp.$eval('#maintBar', e => e.textContent)), 'unsaved edits from an older copy are laid over the newer file, and still unsaved');
-  // TOOL LINKS (Brad, 23 Nov 2026): anyone sets the link to ORBIT, APEX and the rest, from the tools row while editing,
+  // TOOL LINKS (Brad, 23 Nov 2026): anyone sets the link to APEX (and any tool added later), from its panel while editing,
   // as a web address or a network path; it is kept in the file, merged like any link, and opens from the cards
   const E = await person('Eli Ford'); await E.goto('file://' + team0);
   ok(!(await E.$('[data-e="editTool"]')), 'tool links: no pencil until editing');
-  ok(await E.$eval('.ttile.off', e => /APEX|ORBIT/.test(e.textContent)), 'tool links: a tool with no link shows as not set');
+  ok(await E.$eval('.feature.off', e => /APEX/.test(e.textContent) && /Link not set/.test(e.textContent)), 'tool links: a tool with no link shows as not set');
   await E.click('[data-e="toggle"]');
   await E.click('[data-e="editTool"][data-k="apex"]');
   await E.fill('#tUrl', 'javascript:alert(1)'); await E.click('[data-e="saveTool"]');
@@ -349,19 +351,18 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await E.fill('#tUrl', '\\\\srv01\\Budget Share\\APEX.html');
   ok(await E.$eval('#tTry a', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: a network path is offered to try, as a file address');
   await E.click('[data-e="saveTool"]');
-  await E.click('[data-e="editTool"][data-k="orbit"]'); await E.fill('#tUrl', 'https://orbit.example.mil/board.html'); await E.click('[data-e="saveTool"]');
-  ok(await E.$eval('a.ttile[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the APEX tile opens the network path');
+  ok(await E.$eval('.feature a.btn.pri[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the APEX panel opens the network path');
   const fileE = await save(E, null, D + 'fileE.html'), ce = linksIn(fileE);
-  ok(JSON.stringify(ce.tools) === JSON.stringify([{ id: 'orbit', url: 'https://orbit.example.mil/board.html' }, { id: 'apex', url: '\\\\srv01\\Budget Share\\APEX.html' }]), 'tool links: kept in the saved file, as typed', JSON.stringify(ce.tools));
+  ok(JSON.stringify(ce.tools) === JSON.stringify([{ id: 'apex', url: '\\\\srv01\\Budget Share\\APEX.html' }]), 'tool links: kept in the saved file, as typed', JSON.stringify(ce.tools));
   ok(ce.log.some(x => /Eli Ford: changed the link to APEX|added the link to “APEX”/.test(x.who + ': ' + x.what)), 'tool links: the change log says who set the APEX link');
-  // F opened the same copy before E saved and sets ORBIT differently; she chooses E's file as the newest: E's APEX stays
+  // F opened the same copy before E saved and adds a link; she chooses E's file as the newest: E's APEX stays
   const F = await person('Fran Gale'); await F.goto('file://' + team0); await F.click('[data-e="toggle"]');
-  await F.click('[data-e="editTool"][data-k="orbit"]'); await F.fill('#tUrl', 'S:\\Budget\\ORBIT.html'); await F.click('[data-e="saveTool"]');
+  await F.click('[data-e="addLink"][data-s="trackers"]'); await F.fill('#eName', 'From F'); await F.fill('#eUrl', 'https://f.example.mil/'); await F.click('[data-e="saveLink"]');
   const cf = linksIn(await save(F, D + 'fileE.html', D + 'fileF.html')), tl = Object.fromEntries(cf.tools.map(x => [x.id, x.url]));
-  ok(tl.apex === '\\\\srv01\\Budget Share\\APEX.html' && tl.orbit === 'S:\\Budget\\ORBIT.html', 'tool links: merge keeps E’s APEX and F’s ORBIT', JSON.stringify(tl));
+  ok(tl.apex === '\\\\srv01\\Budget Share\\APEX.html' && cf.items.some(x => x.name === 'From F'), 'tool links: merge keeps E’s APEX and F’s link', JSON.stringify(tl));
   // the saved file opened fresh: the cards open what was typed
-  const G = await person('Gus Hale'); await G.goto('file://' + D + 'fileF.html'); await G.click('.tabs [data-tab="tools"]');
-  ok(await G.$eval('a.btn.pri[data-open="orbit"]', a => a.getAttribute('href')) === 'file:///S:/Budget/ORBIT.html', 'tool links: the ORBIT card opens the drive path');
+  const G = await person('Gus Hale'); await G.goto('file://' + D + 'fileF.html');
+  ok(await G.$eval('.feature a.btn.pri[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the saved file’s APEX panel opens the network path');
   ok(!/github/i.test(readFileSync(D + 'fileF.html', 'utf8')), 'tool links: the team copy still says nothing of GitHub');
 }
 // a long section shows 12 on Everything and a Show all button; its tab and search show every link

@@ -1,8 +1,8 @@
 # Sustainment Dashboard
 
-One self-contained HTML page (`sustainment-dashboard.html`) that links every sustainment tool Brad builds: ORBIT and
-APEX (both in `bradludington-ui/orbit-board`), and the tools to come (the contract tracker, the spend plan to budget
-dashboard, and more). See README.md for what it is and how it is updated.
+One self-contained HTML page (`sustainment-dashboard.html`) that links every sustainment tool Brad builds. Since v1.12
+that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools still being built were taken off (Brad,
+4 Dec 2026: "just leave APEX ... a bigger logo ... good but professional"). See README.md for what it is and how it is updated.
 
 ## Rules
 
@@ -62,6 +62,9 @@ dashboard, and more). See README.md for what it is and how it is updated.
   `--steal`, ...). A status is always its colour AND its word. Marks are ORBIT's family: a ring, a satellite at two
   o'clock, and something inside.
 - **Escape everything drawn** (`esc()` in `src/app.js`), even from the tool list: a quote in a tagline must not break a card.
+- **One tool is a panel, two or more a row (v1.12).** With one tool in `tools.js` it is `toolFeature()` at the top of
+  Everything: its logo large on the hero's navy, what it is, and Open / Copy link; there is no Tools tab. Adding a
+  second tool brings back the Tools row and tab (`toolsTabOn()`), with no other change.
 - **The layout is D** (Brad, 22 Nov 2026, from four mock-ups): a welcome band with the search and the tabs at its foot,
   pinned tiles, a slim tools row, then the catalog as section cards in columns. Tabs are buttons with `aria-pressed`,
   never ARIA tabs. `KIND` in app.js maps Files, Websites and Forms to link types; a section with `tab: true` is a tab.
