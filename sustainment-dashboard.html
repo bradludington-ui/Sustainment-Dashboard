@@ -130,6 +130,7 @@ footer.foot{margin:28px 0 0;padding-top:10px;border-top:1px solid var(--sline);c
 
 /* the maintainer bar and the catalog editor (maintainer copy only; the team copy never draws them) */
 .maint{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 20px;background:var(--ochreBg);border-bottom:1px solid var(--ochre);color:#5c3706;font-size:13px;font-weight:700}
+.maint[hidden]{display:none}
 .maint .sp{flex:1}
 .maint .mb{min-height:30px;padding:4px 12px;border:1px solid var(--ochre);border-radius:8px;background:#fff;color:#5c3706;font-weight:700;cursor:pointer}
 .maint .mb:hover{background:#fbf1de}
@@ -171,6 +172,7 @@ header.top .tr{margin-left:auto;display:flex;align-items:center;gap:8px}
 .hero2 > *{position:relative;z-index:1}
 .hrow{display:flex;align-items:center;gap:24px}
 .hero2 h2{margin:0;font-size:21px;line-height:1.2;color:#fff;white-space:nowrap}
+.hero2 .motto{display:inline-block;font-size:24px;font-weight:800;padding-bottom:3px;border-bottom:3px solid #f2c46d}   /* v1.18: Brad's S5 */
 .hero2 h2 small{display:block;margin-bottom:2px;font-size:12.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#a9c3dc}
 .sbox{position:relative;flex:1;max-width:600px;margin:0}
 .sbox svg{position:absolute;left:18px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--smut);pointer-events:none}
@@ -270,6 +272,7 @@ a.cname:hover{text-decoration:underline}
   .hrow{flex-direction:column;align-items:stretch;gap:10px}
   .sbox{max-width:none}
   .hero2 h2{font-size:19px;white-space:normal}
+  .hero2 .motto{font-size:21px}
   main{padding:6px 10px 30px}
   .fav{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   .gear span{display:none}
@@ -283,7 +286,15 @@ a.cname:hover{text-decoration:underline}
 
 /* ---- the office hub: the updated stamp, the stale-copy note, What's new and coming up, the glossary, Help */
 .upd{display:inline-block;margin-left:8px;padding:0 8px;letter-spacing:0;text-transform:none;font-weight:400;border-radius:999px;background:rgba(234,240,246,.14);border:1px solid rgba(234,240,246,.3);color:#eaf0f6;font-size:12.5px;white-space:nowrap}
-.stale{margin:0 28px 12px;padding:10px 16px;border-radius:12px;background:#fff6d6;border:1px solid #b07d00;border-left-width:6px;color:#4a3600}
+.hmsg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;font-size:13px}
+.hmsg:empty{display:none}
+.stale{display:inline-block;padding:4px 12px;border-radius:999px;background:#fff6d6;border:1px solid #b07d00;color:#4a3600}
+.sysmsg{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 12px;border-radius:999px;background:var(--acc);color:var(--onAcc);font-weight:600}
+.sysmsg[hidden]{display:none}
+.sysmsg .x{min-width:24px;min-height:24px;border:0;border-radius:999px;background:none;color:inherit;font-size:16px;line-height:1;cursor:pointer}
+.sysmsg .x:hover{background:rgba(255,255,255,.18)}
+.sysmsg .x:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.tpill.on{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}
 button.tpill{font:inherit;font-size:13px;cursor:pointer}
 .tpill svg{color:var(--smut)}
 a.tpill[href^="#"] svg{color:#a36a00}
@@ -318,7 +329,7 @@ a.tpill[href^="#"] svg{color:#a36a00}
 .eform textarea{width:100%;padding:8px 10px;border:1px solid var(--sedge);border-radius:8px;font:13px/1.4 Calibri,Carlito,"Segoe UI",Arial,sans-serif}
 #pIn{font:12px/1.4 Consolas,"Liberation Mono",monospace;white-space:pre;overflow-wrap:normal;overflow:auto}
 .perr{margin:4px 0 0;padding-left:18px;color:#8c1d3f;font-size:12.5px}
-@media (max-width:760px){.stale{margin:0 10px 10px}.upd{margin-left:6px}.tpill span,.tr .tpill{font-size:12px}}
+@media (max-width:760px){.upd{margin-left:6px}.tpill span,.tr .tpill{font-size:12px}}
 /* importing the last version */
 .newver{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 10px;border-radius:8px;background:#fff;border:1px solid var(--ochre)}
 .maint .brk{flex-basis:100%;height:0}
@@ -648,7 +659,7 @@ async function saveFile({ team, theirs = null, base = undefined, handle = null }
     CATALOG.meta.updated = stamp; CATALOG.meta.version = VERSION;
     let msg = (how === 'written' ? 'Saved to ' + h.name : name + ' downloaded') + (m.kept ? '. Kept ' + m.kept + ' change(s) others had saved' : '');
     if (m.conflicts.length) msg += '. Both you and someone else changed ' + m.conflicts.join(', ') + ': yours was kept';
-    toast(msg);
+    note(msg);
     return { how, merged: m };
   };
   try {
@@ -662,7 +673,7 @@ async function saveFile({ team, theirs = null, base = undefined, handle = null }
   } catch (e) {
     if (e && e.name === 'AbortError') { CATALOG = { ...prev, fixed: [] }; return false; }   // the Save window was closed
     download(name, html);
-    toast('Could not write the file (' + (e && e.message || e) + '); downloaded instead');
+    note('Could not write the file (' + (e && e.message || e) + '); downloaded instead');
     return done('downloaded');
   }
 }
@@ -703,7 +714,7 @@ async function saveGo(team) {
   dlgClose();
   const r = await saveFile({ team, theirs, base });
   if (!r) return;
-  if (team) { store.set('teamBase', plainCat()); ED.teamSig = sigOf(CATALOG); store.set('teamSig', ED.teamSig); edKeep(); toast('Team copy saved' + (r.merged.kept ? ', with ' + r.merged.kept + ' change(s) the team had made' : '') + '. Upload it to Teams (Replace).'); }
+  if (team) { store.set('teamBase', plainCat()); ED.teamSig = sigOf(CATALOG); store.set('teamSig', ED.teamSig); edKeep(); note('Team copy saved' + (r.merged.kept ? ', with ' + r.merged.kept + ' change(s) the team had made' : '') + '. Upload it to Teams (Replace).'); }
   else { savedAs(); afterSave(r); }
 }
 function afterSave(r) {
@@ -1138,13 +1149,17 @@ const MAINT_HOOKS = {
       + '<button type="button" class="mb" data-e="trash">Recently deleted' + ((CATALOG.trash || []).length ? ' <b class="cnt">' + CATALOG.trash.length + '</b>' : '') + '</button>'
       + '<button type="button" class="mb" data-e="log">Change log</button>'
       + (M ? '' : '<button type="button" class="mb" data-e="import">Import from another copy…</button>');   // the maintainer's is in its own bar
+    // v1.18 (Brad, 21 Dec 2026): Edit links sits in the top bar, beside Help; the bar below shows only while editing
+    const slot = document.getElementById('editSlot');
+    if (slot) slot.innerHTML = '<button type="button" class="tpill' + (ED.on ? ' on' : '') + '" data-e="toggle" aria-pressed="' + ED.on + '"'
+      + (M ? '' : ' title="Anyone can add, change or delete links. Changes are logged and can be undone."') + '>'
+      + (ED.on ? 'Done editing' : M ? '✎ Edit catalog' : '✎ Edit links') + '</button>';
     const status = (ED.dirty ? '<span class="pill warn" role="status">Unsaved changes</span>' : '') + (ED.undo ? '<button type="button" class="mb" data-e="undo">Undo delete</button>' : '');
     if (!M) {
       // everyone's copy: a slim bar that opens editing; while editing (or with unsaved changes), the tools and Save
-      bar.hidden = false;
-      bar.className = 'maint team' + (ED.on || ED.dirty ? ' on' : '');
-      bar.innerHTML = '<button type="button" class="mb" data-e="toggle" aria-pressed="' + ED.on + '">' + (ED.on ? 'Done editing' : '✎ Edit links') + '</button>'
-        + (ED.on && who() ? '<span class="mt">Editing as ' + esc(who()) + ' <button type="button" class="lnk" data-e="whoChange">not you?</button></span>' : !ED.on ? '<span class="mt">Anyone can add, change or delete links. Changes are logged and can be undone.</span>' : '')
+      bar.hidden = !(ED.on || ED.dirty);
+      bar.className = 'maint team on';
+      bar.innerHTML = (ED.on && who() ? '<span class="mt">Editing as ' + esc(who()) + ' <button type="button" class="lnk" data-e="whoChange">not you?</button></span>' : ED.on ? '<span class="mt">Anyone can add, change or delete links. Changes are logged and can be undone.</span>' : '')
         + status + '<span class="sp"></span>' + (ED.on ? tools + (ED.dirty ? '<button type="button" class="mb" data-e="discard">Discard changes</button>' : '') : '') + (ED.on || ED.dirty ? save : '');
       return;
     }
@@ -1153,7 +1168,6 @@ const MAINT_HOOKS = {
     bar.innerHTML = (fresh ? '<span class="newver"><b>New copy (' + esc(VERSION) + ').</b> Bring your links across from your last version first: '
         + '<button type="button" class="mb pri" data-e="import">Import from last version…</button></span><span class="brk"></span>' : '')
       + '<span class="mt">Maintainer copy: keep this file to yourself.' + (CATALOG.meta.contact || fresh ? '' : ' <button type="button" class="lnk" data-e="office">Add your contact email</button> so people can report broken links.') + '</span>'
-      + '<button type="button" class="mb" data-e="toggle" aria-pressed="' + ED.on + '">' + (ED.on ? 'Done editing' : 'Edit catalog') + '</button>'
       + (ED.dirty ? '' : fresh ? '' : '<span class="pill" role="status">Saved</span>') + status
       + '<span class="sp"></span>'
       + (ED.on ? tools + '<button type="button" class="mb" data-e="office">Office settings…</button>' + (ED.dirty ? '<button type="button" class="mb" data-e="discard">Discard changes</button>' : '') : '')
@@ -1452,7 +1466,7 @@ function delTerm(term) {
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.17';
+const VERSION = 'v1.18';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -2005,13 +2019,20 @@ function draw() {
   // a copy opened from the Downloads folder is a copy someone saved once, and it does not change when the links do
   const path = (() => { try { return decodeURIComponent(location.pathname); } catch { return location.pathname; } })();
   const stale = location.protocol === 'file:' && (/[\\/]downloads[\\/]/i.test(path) || /\(\d+\)\.html?$/i.test(path));
-  document.getElementById('staleNote').innerHTML = stale && !HAS_MAINT ? '<p class="stale" role="note"><b>This is a downloaded copy</b>' + (up ? ', with links as of ' + esc(up) : '')
-    + '. It does not change when someone else updates the dashboard: open it from Teams again to see the latest. If you edit links here, Save, then upload it back to Teams (Help explains).</p>' : '';
+  document.getElementById('staleNote').innerHTML = stale && !HAS_MAINT ? '<span class="stale" role="note" title="It does not change when someone else updates the dashboard: open it from Teams again to see the latest. If you edit links here, Save, then upload it back to Teams (Help explains).">'
+    + '<b>This is a downloaded copy</b>' + (up ? ', links as of ' + esc(up) : '') + '. Open it from Teams for the latest.</span>' : '';
   const main = document.getElementById('main');
   main.innerHTML = mainHtml() + '<footer class="foot">This page holds no data: it is a list of links. Pins and recently opened are kept in your browser only.' + HOOK('footNote') + ' <span class="ver">Sustainment Dashboard ' + VERSION + '</span></footer>';
   if (noHover()) main.querySelectorAll('.lmore:empty').forEach(m => { const c = citems().find(x => ckey(x) === m.dataset.k); if (c) m.innerHTML = lmoreHtml(c, m.dataset.k); });
 }
 
+// v1.18 (Brad, 21 Dec 2026): what a save did -- saved, downloaded, the team copy written -- is said in the top bar beside
+// the dashboard's name, not in a toast at the foot; it stays until the next one or a click on ✕, as the save state does
+function note(msg) {
+  const el = document.getElementById('sysMsg'); if (!el) return toast(msg);
+  el.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="x" aria-label="Dismiss">×</button>'; el.hidden = false;
+  el.querySelector('.x').onclick = () => { el.hidden = true; el.textContent = ''; };
+}
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.hidden = false;
@@ -2068,11 +2089,11 @@ const HAS_MAINT = typeof openSettings === 'function';
 function boot() {
   document.getElementById('app').innerHTML =
     '<header class="top"><h1 class="brand">' + ICONS.hub() + '<span>' + esc(DASH.title) + '</span></h1>'
-    + '<div class="tr"><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
+    + '<div class="hmsg"><span id="staleNote"></span><span id="sysMsg" class="sysmsg" role="status" aria-live="polite" hidden></span></div>'
+    + '<div class="tr"><span id="editSlot"></span><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
     + (HAS_MAINT ? '<button type="button" class="gear" id="gear" aria-haspopup="dialog" title="Settings: latest versions">' + UI.gear + '<span>Settings</span></button>' : '') + '</div></header>'
     + '<div class="maint" id="maintBar"></div>'
-    + '<div id="staleNote"></div>'
-    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small>Readiness starts here</h2>'
+    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
     + '<div class="sbox" role="search">' + UI.search + '<label class="vh" for="q">Search the tools and the catalog</label>'
     + '<input id="q" type="search" placeholder="Search tools, trackers, forms and websites" autocomplete="off"><kbd>/</kbd></div></div>'
     + '<nav id="heroTabs" aria-label="Show"></nav></div>'

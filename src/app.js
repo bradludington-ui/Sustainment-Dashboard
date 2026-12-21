@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.17';
+const VERSION = 'v1.18';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -557,13 +557,20 @@ function draw() {
   // a copy opened from the Downloads folder is a copy someone saved once, and it does not change when the links do
   const path = (() => { try { return decodeURIComponent(location.pathname); } catch { return location.pathname; } })();
   const stale = location.protocol === 'file:' && (/[\\/]downloads[\\/]/i.test(path) || /\(\d+\)\.html?$/i.test(path));
-  document.getElementById('staleNote').innerHTML = stale && !HAS_MAINT ? '<p class="stale" role="note"><b>This is a downloaded copy</b>' + (up ? ', with links as of ' + esc(up) : '')
-    + '. It does not change when someone else updates the dashboard: open it from Teams again to see the latest. If you edit links here, Save, then upload it back to Teams (Help explains).</p>' : '';
+  document.getElementById('staleNote').innerHTML = stale && !HAS_MAINT ? '<span class="stale" role="note" title="It does not change when someone else updates the dashboard: open it from Teams again to see the latest. If you edit links here, Save, then upload it back to Teams (Help explains).">'
+    + '<b>This is a downloaded copy</b>' + (up ? ', links as of ' + esc(up) : '') + '. Open it from Teams for the latest.</span>' : '';
   const main = document.getElementById('main');
   main.innerHTML = mainHtml() + '<footer class="foot">This page holds no data: it is a list of links. Pins and recently opened are kept in your browser only.' + HOOK('footNote') + ' <span class="ver">Sustainment Dashboard ' + VERSION + '</span></footer>';
   if (noHover()) main.querySelectorAll('.lmore:empty').forEach(m => { const c = citems().find(x => ckey(x) === m.dataset.k); if (c) m.innerHTML = lmoreHtml(c, m.dataset.k); });
 }
 
+// v1.18 (Brad, 21 Dec 2026): what a save did -- saved, downloaded, the team copy written -- is said in the top bar beside
+// the dashboard's name, not in a toast at the foot; it stays until the next one or a click on ✕, as the save state does
+function note(msg) {
+  const el = document.getElementById('sysMsg'); if (!el) return toast(msg);
+  el.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="x" aria-label="Dismiss">×</button>'; el.hidden = false;
+  el.querySelector('.x').onclick = () => { el.hidden = true; el.textContent = ''; };
+}
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.hidden = false;
@@ -620,11 +627,11 @@ const HAS_MAINT = typeof openSettings === 'function';
 function boot() {
   document.getElementById('app').innerHTML =
     '<header class="top"><h1 class="brand">' + ICONS.hub() + '<span>' + esc(DASH.title) + '</span></h1>'
-    + '<div class="tr"><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
+    + '<div class="hmsg"><span id="staleNote"></span><span id="sysMsg" class="sysmsg" role="status" aria-live="polite" hidden></span></div>'
+    + '<div class="tr"><span id="editSlot"></span><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
     + (HAS_MAINT ? '<button type="button" class="gear" id="gear" aria-haspopup="dialog" title="Settings: latest versions">' + UI.gear + '<span>Settings</span></button>' : '') + '</div></header>'
     + '<div class="maint" id="maintBar"></div>'
-    + '<div id="staleNote"></div>'
-    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small>Readiness starts here</h2>'
+    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
     + '<div class="sbox" role="search">' + UI.search + '<label class="vh" for="q">Search the tools and the catalog</label>'
     + '<input id="q" type="search" placeholder="Search tools, trackers, forms and websites" autocomplete="off"><kbd>/</kbd></div></div>'
     + '<nav id="heroTabs" aria-label="Show"></nav></div>'

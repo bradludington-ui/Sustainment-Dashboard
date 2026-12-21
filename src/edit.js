@@ -195,7 +195,7 @@ async function saveFile({ team, theirs = null, base = undefined, handle = null }
     CATALOG.meta.updated = stamp; CATALOG.meta.version = VERSION;
     let msg = (how === 'written' ? 'Saved to ' + h.name : name + ' downloaded') + (m.kept ? '. Kept ' + m.kept + ' change(s) others had saved' : '');
     if (m.conflicts.length) msg += '. Both you and someone else changed ' + m.conflicts.join(', ') + ': yours was kept';
-    toast(msg);
+    note(msg);
     return { how, merged: m };
   };
   try {
@@ -209,7 +209,7 @@ async function saveFile({ team, theirs = null, base = undefined, handle = null }
   } catch (e) {
     if (e && e.name === 'AbortError') { CATALOG = { ...prev, fixed: [] }; return false; }   // the Save window was closed
     download(name, html);
-    toast('Could not write the file (' + (e && e.message || e) + '); downloaded instead');
+    note('Could not write the file (' + (e && e.message || e) + '); downloaded instead');
     return done('downloaded');
   }
 }
@@ -250,7 +250,7 @@ async function saveGo(team) {
   dlgClose();
   const r = await saveFile({ team, theirs, base });
   if (!r) return;
-  if (team) { store.set('teamBase', plainCat()); ED.teamSig = sigOf(CATALOG); store.set('teamSig', ED.teamSig); edKeep(); toast('Team copy saved' + (r.merged.kept ? ', with ' + r.merged.kept + ' change(s) the team had made' : '') + '. Upload it to Teams (Replace).'); }
+  if (team) { store.set('teamBase', plainCat()); ED.teamSig = sigOf(CATALOG); store.set('teamSig', ED.teamSig); edKeep(); note('Team copy saved' + (r.merged.kept ? ', with ' + r.merged.kept + ' change(s) the team had made' : '') + '. Upload it to Teams (Replace).'); }
   else { savedAs(); afterSave(r); }
 }
 function afterSave(r) {
@@ -685,13 +685,17 @@ const MAINT_HOOKS = {
       + '<button type="button" class="mb" data-e="trash">Recently deleted' + ((CATALOG.trash || []).length ? ' <b class="cnt">' + CATALOG.trash.length + '</b>' : '') + '</button>'
       + '<button type="button" class="mb" data-e="log">Change log</button>'
       + (M ? '' : '<button type="button" class="mb" data-e="import">Import from another copy…</button>');   // the maintainer's is in its own bar
+    // v1.18 (Brad, 21 Dec 2026): Edit links sits in the top bar, beside Help; the bar below shows only while editing
+    const slot = document.getElementById('editSlot');
+    if (slot) slot.innerHTML = '<button type="button" class="tpill' + (ED.on ? ' on' : '') + '" data-e="toggle" aria-pressed="' + ED.on + '"'
+      + (M ? '' : ' title="Anyone can add, change or delete links. Changes are logged and can be undone."') + '>'
+      + (ED.on ? 'Done editing' : M ? '✎ Edit catalog' : '✎ Edit links') + '</button>';
     const status = (ED.dirty ? '<span class="pill warn" role="status">Unsaved changes</span>' : '') + (ED.undo ? '<button type="button" class="mb" data-e="undo">Undo delete</button>' : '');
     if (!M) {
       // everyone's copy: a slim bar that opens editing; while editing (or with unsaved changes), the tools and Save
-      bar.hidden = false;
-      bar.className = 'maint team' + (ED.on || ED.dirty ? ' on' : '');
-      bar.innerHTML = '<button type="button" class="mb" data-e="toggle" aria-pressed="' + ED.on + '">' + (ED.on ? 'Done editing' : '✎ Edit links') + '</button>'
-        + (ED.on && who() ? '<span class="mt">Editing as ' + esc(who()) + ' <button type="button" class="lnk" data-e="whoChange">not you?</button></span>' : !ED.on ? '<span class="mt">Anyone can add, change or delete links. Changes are logged and can be undone.</span>' : '')
+      bar.hidden = !(ED.on || ED.dirty);
+      bar.className = 'maint team on';
+      bar.innerHTML = (ED.on && who() ? '<span class="mt">Editing as ' + esc(who()) + ' <button type="button" class="lnk" data-e="whoChange">not you?</button></span>' : ED.on ? '<span class="mt">Anyone can add, change or delete links. Changes are logged and can be undone.</span>' : '')
         + status + '<span class="sp"></span>' + (ED.on ? tools + (ED.dirty ? '<button type="button" class="mb" data-e="discard">Discard changes</button>' : '') : '') + (ED.on || ED.dirty ? save : '');
       return;
     }
@@ -700,7 +704,6 @@ const MAINT_HOOKS = {
     bar.innerHTML = (fresh ? '<span class="newver"><b>New copy (' + esc(VERSION) + ').</b> Bring your links across from your last version first: '
         + '<button type="button" class="mb pri" data-e="import">Import from last version…</button></span><span class="brk"></span>' : '')
       + '<span class="mt">Maintainer copy: keep this file to yourself.' + (CATALOG.meta.contact || fresh ? '' : ' <button type="button" class="lnk" data-e="office">Add your contact email</button> so people can report broken links.') + '</span>'
-      + '<button type="button" class="mb" data-e="toggle" aria-pressed="' + ED.on + '">' + (ED.on ? 'Done editing' : 'Edit catalog') + '</button>'
       + (ED.dirty ? '' : fresh ? '' : '<span class="pill" role="status">Saved</span>') + status
       + '<span class="sp"></span>'
       + (ED.on ? tools + '<button type="button" class="mb" data-e="office">Office settings…</button>' + (ED.dirty ? '<button type="button" class="mb" data-e="discard">Discard changes</button>' : '') : '')
