@@ -75,6 +75,10 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   on, soonest first, "in N days"; a passed one shows only while editing). Both go through `normCatalog`, `catOut`,
   `merge3`, `describe`, Recently deleted and Import, edited by one form (`SIDE`, `sideForm`/`sideSave`/`sideDel` in
   edit.js). Import Replace from a file older than v1.14 keeps this page's, rather than emptying them.
+- **The welcome band is slim (v1.17, Brad, 21 Dec 2026: "Readiness starts here", and the F-35 "as a silhouette in the
+  background").** Small "Sustainment Finance" over the motto, the search beside them, the tabs below; Links updated sits in the
+  small label. The jet is Brad's own photo, cut out (clouds and smoke trail removed) and stored as a ~19 KB WebP `data:` address
+  in `.hero2::after` (style.css), faded in from the left at 55%; the CSP's `img-src data:` allows it. Hidden at phone width.
 - **Tools are slim tiles after the pins (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link").** v1.12's
   feature panel (`toolFeature`) is gone; every tool, one or many, is a `toolTile` in the Tools row. The Tools tab still
   shows only with two or more (`toolsTabOn()`).
