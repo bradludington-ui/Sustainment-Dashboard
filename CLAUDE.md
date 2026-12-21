@@ -79,6 +79,11 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   background").** Small "Sustainment Finance" over the motto, the search beside them, the tabs below; Links updated sits in the
   small label. The jet is Brad's own photo, cut out (clouds and smoke trail removed) and stored as a ~19 KB WebP `data:` address
   in `.hero2::after` (style.css), faded in from the left at 55%; the CSP's `img-src data:` allows it. Hidden at phone width.
+- **Edit links and the save messages are in the top bar (v1.18, Brad, 21 Dec 2026).** The edit toggle (`data-e="toggle"`,
+  ✎ Edit links / ✎ Edit catalog / Done editing) is drawn by `drawBar` into `#editSlot` beside Help; the team copy's edit bar
+  (`#maintBar`) is hidden until editing or unsaved changes. What a save did (saved, downloaded, could not write, team copy
+  written) goes through `note()` into `#sysMsg` beside the dashboard's name and stays until ✕ or the next one; every other
+  message is still a `toast()`. The downloaded-copy note (`#staleNote`) is a pill there too, its long reason in its title.
 - **Tools are slim tiles after the pins (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link").** v1.12's
   feature panel (`toolFeature`) is gone; every tool, one or many, is a `toolTile` in the Tools row. The Tools tab still
   shows only with two or more (`toolsTabOn()`).

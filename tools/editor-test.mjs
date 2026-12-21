@@ -69,6 +69,7 @@ ok(/Unsaved/.test(await p.$eval('#maintBar', e => e.textContent)), 'bar says uns
 const [dm] = await Promise.all([p.waitForEvent('download'), p.click('[data-e="save"]')]);
 await dm.saveAs(D + 'm2.html');
 ok(/Saved/.test(await p.$eval('#maintBar', e => e.textContent)) && !/Unsaved/.test(await p.$eval('#maintBar', e => e.textContent)), 'bar says saved after Save');
+ok(/downloaded|Saved to/.test(await p.$eval('header.top #sysMsg', e => e.hidden ? '' : e.textContent)), 'what Save did is said in the top bar');
 const [dt] = await Promise.all([p.waitForEvent('download'), p.click('[data-e="saveTeam"]').then(() => p.click('[data-e="saveGo"]'))]);
 await dt.saveAs(D + 't2.html');
 const t2 = readFileSync(D + 't2.html', 'utf8'), m2 = readFileSync(D + 'm2.html', 'utf8');
@@ -317,7 +318,8 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   const linksIn = html => JSON.parse(html.match(/<script id="catData" type="application\/json">([\s\S]*?)<\/script>/)[1]);
   // the name is asked once, before the first edit
   const n0 = await person(''); await n0.goto('file://' + team0);
-  ok(/Anyone can add, change or delete links/.test(await n0.$eval('#maintBar', e => e.textContent)), 'everyone’s copy offers Edit links');
+  ok(/Anyone can add, change or delete links/.test(await n0.$eval('header.top .tr [data-e="toggle"]', e => e.title)) && /Edit links/.test(await n0.$eval('header.top .tr [data-e="toggle"]', e => e.textContent)), 'everyone’s copy offers Edit links beside Help');
+  ok(await n0.$eval('#maintBar', e => e.hidden && getComputedStyle(e).display === 'none'), 'the edit bar is hidden until editing');
   await n0.click('[data-e="toggle"]'); await n0.waitForSelector('#sdlg[open] #wName');
   await n0.click('[data-e="whoCancel"]');
   ok(!(await n0.$('[data-e="addLink"]')), 'no name, no editing');
