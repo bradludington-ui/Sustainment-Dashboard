@@ -425,6 +425,27 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   const I = await person('Ivy Jo'); await I.goto('file://' + D + 'fileH.html');
   ok(await I.$eval('a.ttile[data-open="deams"]', a => a.getAttribute('href')) === 'https://deams.example.mil/' && !!(await I.$('.tabs [data-tab="tools"]')), 'added tools: the saved file opens with them, and the Tools tab');
 }
+// v1.20 (Brad, 21 Dec 2026): the action tracker, Recently completed and Key dates hold every row, six showing, and scroll
+{
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  const lists = readFileSync(ROOT + 'sustainment-dashboard.html', 'utf8').replace(/(<script id="catData" type="application\/json">)([\s\S]*?)(<\/script>)/, (m, a, j, z) => {
+    const c = JSON.parse(j);
+    c.notices = Array.from({ length: 10 }, (_, i) => ({ id: 'n' + i, text: 'Tasker ' + i, date: d(i + 1) })).concat(Array.from({ length: 9 }, (_, i) => ({ id: 'c' + i, text: 'Closed ' + i, date: d(-i), done: d(-i), doneT: d(-i) + 'T09:00:00Z' })));
+    c.keydates = Array.from({ length: 4 }, (_, i) => ({ id: 'k' + i, title: 'Date ' + i, date: d(i + 2) }));
+    return a + JSON.stringify(c).replace(/</g, '\\u003c') + z; });
+  writeFileSync(D + 'lists.html', lists);
+  const ctx8 = await b.newContext(); const l = await ctx8.newPage(); l.on('pageerror', e => errs.push('lists: ' + e.message));
+  await l.goto('file://' + D + 'lists.html');
+  const box = sel => l.$eval(sel, u => { const li = u.querySelectorAll(':scope > ul > li'); return { n: li.length, h: u.clientHeight, sh: u.scrollHeight, six: li.length > 6 ? li[6].offsetTop - li[0].offsetTop : 0 }; });
+  const t = await box('.nmain .ncard:first-child .scroll'), c = await box('#doneCard .scroll'), k = await box('.nside .scroll');
+  ok(t.n === 10 && Math.abs(t.h - t.six) <= 1 && t.sh > t.h, 'the action tracker holds all 10 taskers, six showing, and scrolls', JSON.stringify(t));
+  ok(c.n === 9 && Math.abs(c.h - c.six) <= 1 && c.sh > c.h, 'Recently completed holds all 9, six showing, and scrolls', JSON.stringify(c));
+  ok(k.n === 4 && k.sh === k.h, 'Key dates with four rows do not scroll', JSON.stringify(k));
+  await l.setViewportSize({ width: 420, height: 900 });
+  const t2 = await box('.nmain .ncard:first-child .scroll');
+  ok(Math.abs(t2.h - t2.six) <= 1, 'on a phone the list is still six whole rows tall', JSON.stringify(t2));
+  await ctx8.close();
+}
 // a long section shows 12 on Everything and a Show all button; its tab and search show every link
 {
   const many = readFileSync(ROOT + 'sustainment-dashboard.html', 'utf8').replace(/(<script id="catData" type="application\/json">)([\s\S]*?)(<\/script>)/, (m, a, j, z) => {

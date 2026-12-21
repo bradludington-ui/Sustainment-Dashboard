@@ -296,6 +296,10 @@ a.tpill[href^="#"] svg{color:#a36a00}
 .ncard h2 small{margin-left:auto;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--smut)}
 .ncard .nacts{display:flex;gap:6px;letter-spacing:0;text-transform:none}
 .ncard ul{list-style:none;margin:0;padding:0}
+.ncard .scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ncard .scroll > ul{position:relative}
+.ncard .scroll.more{padding-right:4px;border-bottom:1px solid #edf0f4}
+.ncard .scroll:focus-visible{outline:3px solid #8fc1ec;outline-offset:2px;border-radius:6px}
 .ncard li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 0;border-top:1px solid #edf0f4}
 .ncard li:first-child{border-top:0}
 .ncard li a{color:var(--slink);font-weight:700}
