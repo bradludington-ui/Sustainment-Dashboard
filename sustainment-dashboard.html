@@ -365,6 +365,18 @@ ol.steps li{margin:0 0 8px}
 @media (max-width:900px){.feature{grid-template-columns:auto minmax(0,1fr)}.facts{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;border-left:0;border-top:1px solid var(--cardLine)}}
 @media (max-width:560px){.feature{grid-template-columns:1fr}.fmark{width:auto;padding:14px}.fmark svg{width:64px;height:64px}.fchk{grid-template-columns:1fr}.feature h2{font-size:24px}}
 @media print{.feature{box-shadow:none;break-inside:avoid}}
+
+/* the action tracker: soonest due first; past due in red AND the word Overdue; the pencil and bin only while editing */
+.ncard li.task{align-items:center}
+.ncard li.task .ttl{font-weight:600}
+.ncard li.task .flag{margin-left:auto;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid}
+.ncard li.late .ldate{background:#f6dcdc;color:#8a1c1c}
+.ncard li.late .flag{color:#8a1c1c;background:#fbeaea;border-color:#b03a3a}
+.ncard li.today .ldate{background:var(--ochreBg);color:var(--ochre)}
+.ncard li.today .flag{color:var(--ochre);background:var(--ochreBg);border-color:var(--ochre)}
+.ncard .tacts{display:inline-flex;gap:2px;margin-left:auto}
+.ncard li.task .flag + .tacts{margin-left:4px}
+.ncard li.task .ldate{min-width:84px;text-align:center;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -507,7 +519,7 @@ function merge3(B, M, T) {
   out.categories = merge3list(B.categories, M.categories, T.categories, k => k.id, k => 'section “' + k.name + '”', conflicts);
   out.items = merge3list(B.items, M.items, T.items, c => ckey(c), c => 'link “' + c.name + '”', conflicts);
   out.glossary = merge3list(B.glossary, M.glossary, T.glossary, g => g.term.toLowerCase(), g => 'term “' + g.term + '”', conflicts);
-  out.notices = merge3list(B.notices, M.notices, T.notices, n => n.id, n => 'announcement “' + n.text.slice(0, 40) + '”', conflicts);
+  out.notices = merge3list(B.notices, M.notices, T.notices, n => n.id, n => 'tasker “' + n.text.slice(0, 40) + '”', conflicts);
   out.tools = merge3list(B.tools, M.tools, T.tools, x => x.id, x => 'the link to ' + toolName(x.id), conflicts);
   out.trash = merge3list(B.trash, M.trash, T.trash, x => x.id, () => 'a deleted item', []);
   for (const f of new Set(Object.keys(M.meta || {}).concat(Object.keys(T.meta || {})))) {
@@ -532,7 +544,7 @@ function describe(B, M) {
   run(B.categories, M.categories, k => k.id, 'section', k => k.name);
   run(B.items, M.items, c => ckey(c), 'link', c => c.name);
   run(B.glossary, M.glossary, g => g.term.toLowerCase(), 'term', g => g.term);
-  run(B.notices, M.notices, n => n.id, 'announcement', n => n.text.slice(0, 50));
+  run(B.notices, M.notices, n => n.id, 'tasker', n => n.text.slice(0, 50));
   run(B.tools, M.tools, x => x.id, 'the link to', x => toolName(x.id));
   const mb = { ...B.meta }, mm = { ...M.meta }; for (const o of [mb, mm]) { delete o.updated; delete o.version; }
   if (!same(mb, mm)) out.push('changed the office settings');
@@ -721,7 +733,7 @@ function trashPut(kind, rec, extra) {
 function trashList() {
   const T = (CATALOG.trash || []).slice().reverse();
   const nm = x => x.kind === 'link' ? x.rec.name : x.kind === 'section' ? x.rec.name + (x.links && x.links.length ? ' (and its ' + x.links.length + ' links)' : '') : x.kind === 'term' ? x.rec.term : x.rec.text;
-  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Announcement' };
+  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Tasker' };
   dlg('<header><h2 id="sdlgT">Recently deleted</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<p class="eh">Everything deleted in the last 90 days. Restore puts it back (save afterwards).</p>'
     + (T.length ? '<ul class="llist boxed">' + T.map(x => '<li class="lrow"><span class="lmain"><span class="cname nolink">' + esc(nm(x)) + '</span><small>' + esc(noun[x.kind] || x.kind) + ' · deleted by ' + esc(x.who) + ', ' + esc(new Date(x.t).toLocaleString()) + '</small></span>'
@@ -936,7 +948,7 @@ async function importFile(f) {
   IMP = { cat, name: f.name, team: !t.includes(FA) };
   const M = cat.meta, saved = M.updated ? new Date(M.updated) : null;
   const n = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
-  const sum = c => n(c.items.length, 'link') + ', ' + n(c.categories.length, 'section') + ', ' + n(c.glossary.length, 'glossary term') + ', ' + n(c.notices.length, 'announcement');
+  const sum = c => n(c.items.length, 'link') + ', ' + n(c.categories.length, 'section') + ', ' + n(c.glossary.length, 'glossary term') + ', ' + n(c.notices.length, 'tasker');
   const merge = importMerge(cat, true);
   dlg('<header><h2 id="sdlgT">' + (IS_MAINT() ? 'Import from your last version' : 'Import from another copy') + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<table class="imptab"><tr><th>File</th><td>' + esc(f.name) + (IMP.team ? ' <span class="eh">(a team copy)</span>' : '') + '</td></tr>'
@@ -960,7 +972,7 @@ function importMerge(cat, dry) {
   const news = cat.notices.filter(x => !has(CATALOG.notices || [], 'text', x.text));
   const n = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
   const tset0 = new Set((CATALOG.tools || []).map(x => x.id)), tn = (cat.tools || []).filter(x => !tset0.has(x.id)).length;
-  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'announcement'), n(tn, 'tool link')].join(', ');
+  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'tasker'), n(tn, 'tool link')].join(', ');
   const ids = new Set(cats().map(k => k.id));
   for (const k of secs) { const nk = { ...k }; if (ids.has(nk.id)) nk.id = slugId(nk.name, ids); ids.add(nk.id); CATALOG.categories.push(nk); }
   // a link keeps its section by the section's NAME, which is what both copies agree on
@@ -1068,11 +1080,10 @@ const MAINT_HOOKS = {
         case 'markChecked': markChecked(k); break;
         case 'office': if (IS_MAINT()) officeForm(); break;
         case 'saveOffice': saveOffice(); break;
-        case 'news': newsList(); break;
-        case 'addNews': newsForm(-1); break;
-        case 'editNews': newsForm(+b.dataset.i); break;
-        case 'saveNews': saveNews(+b.dataset.i); break;
-        case 'delNews': delNews(+b.dataset.i); break;
+        case 'addNews': newsForm(''); break;
+        case 'editNews': newsForm(b.dataset.k); break;
+        case 'saveNews': saveNews(b.dataset.k); break;
+        case 'delNews': delNews(b.dataset.k); break;
         case 'addTerm': termForm(''); break;
         case 'editTerm': termForm(b.dataset.t); break;
         case 'saveTerm': saveTerm(b.dataset.t); break;
@@ -1136,7 +1147,9 @@ const MAINT_HOOKS = {
       + '<button type="button" class="shb" data-e="mv" data-s="' + esc(g.id) + '" data-d="1" title="Move later" aria-label="Move ' + esc(g.name) + ' later"' + (i < cats().length - 1 ? '' : ' disabled') + '>▶</button></span>';
   },
   catalogFoot: () => '<div class="addsec"><button type="button" class="btn" data-e="addSection">+ Add a section</button></div>',
-  newsActs: () => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="addNews">+ Announcement</button>' + ((CATALOG.notices || []).length ? '<button type="button" class="btn sm" data-e="news">All announcements</button>' : '') + '</span>' : '',
+  newsActs: () => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
+  taskActs: n => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="editNews" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(n.text) + '">' + UI.edit + '</button>'
+    + '<button type="button" class="lic ed danger" data-e="delNews" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(n.text) + '">' + UI.trash + '</button></span>' : '',
   glossFoot: () => ED.on ? '<div class="addsec top"><button type="button" class="btn" data-e="addTerm">+ Add a term</button></div>' : '',
   termActs: g => ED.on ? ' <button type="button" class="lic ed" data-e="editTerm" data-t="' + esc(g.term) + '" aria-label="Change ' + esc(g.term) + '">' + UI.edit + '</button><button type="button" class="lic ed danger" data-e="delTerm" data-t="' + esc(g.term) + '" aria-label="Delete ' + esc(g.term) + '">' + UI.trash + '</button>' : '',
   // a new section joins the Everything tab; take the person there so they see it arrive
@@ -1145,7 +1158,7 @@ const MAINT_HOOKS = {
 
 
 // ===================================================================================================================
-// THE OFFICE TOOLS: settings, links that need checking, Excel in and out, announcements, the glossary
+// THE OFFICE TOOLS: settings, links that need checking, Excel in and out, the action tracker, the glossary
 
 // ---- office settings: who broken-link reports and suggestions go to
 function officeForm() {
@@ -1279,40 +1292,34 @@ function pasteCheck(apply) {
   toast('Added ' + adds.length + ', updated ' + upd.length + ' (not saved yet)');
 }
 
-// ---- announcements ("What's new")
-function newsList() {
-  const N = CATALOG.notices || [];
-  dlg('<header><h2 id="sdlgT">Announcements</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
-    + (N.length ? '<ul class="llist boxed">' + N.map((n, i) => '<li class="lrow"><span class="lmain"><span class="cname nolink">' + esc(n.text) + '</span><small>posted ' + esc(dateTxt(n.date))
-      + (n.until ? ' · shows until ' + esc(dateTxt(n.until)) + (n.until < today() ? ' (ended)' : '') : '') + '</small></span>'
-      + '<button type="button" class="lic ed" data-e="editNews" data-i="' + i + '" aria-label="Change">' + UI.edit + '</button><button type="button" class="lic ed danger" data-e="delNews" data-i="' + i + '" aria-label="Delete">' + UI.trash + '</button></li>').join('') + '</ul>'
-      : '<p class="sempty">No announcements.</p>')
-    + '</div><footer><span class="sp"></span><button type="button" class="btn" data-e="close">Done</button><button type="button" class="btn pri" data-e="addNews">+ Announcement</button></footer>', 'button');
-}
-function newsForm(i) {
-  const n = i >= 0 ? CATALOG.notices[i] : { text: '', date: today(), until: '', url: '' };
-  dlg('<header><h2 id="sdlgT">' + (i >= 0 ? 'Change an announcement' : 'Add an announcement') + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
-    + field('nText', 'Announcement', '<textarea id="nText" rows="3" maxlength="300">' + esc(n.text) + '</textarea>')
-    + field('nUrl', 'Link', '<input id="nUrl" type="text" inputmode="url" spellcheck="false" maxlength="2000" placeholder="https://… (optional)" value="' + esc(n.url || '') + '" autocomplete="off">')
-    + '<div class="erow">' + field('nDate', 'Posted', '<input id="nDate" type="date" value="' + esc(n.date) + '">') + field('nUntil', 'Show until', '<input id="nUntil" type="date" value="' + esc(n.until || '') + '">', 'Empty: until you delete it.') + '</div>'
+// ---- the action tracker: a tasker is a title and a due date, nothing else (Brad, 21 Dec 2026). It is stored as the
+// announcements were (`notices`: text, date, id), so the merge, Recently deleted and Import carry it unchanged; the
+// list sorts itself by due date (`taskers()` in app.js), so a tasker added late lands in its place.
+const noticeById = k => (CATALOG.notices || []).findIndex(n => n.id === k);
+function newsForm(k) {
+  const i = k ? noticeById(k) : -1, n = i >= 0 ? CATALOG.notices[i] : { text: '', date: '' };
+  dlg('<header><h2 id="sdlgT">' + (i >= 0 ? 'Change a tasker' : 'Add a tasker') + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
+    + field('nText', 'Title', '<input id="nText" type="text" maxlength="300" value="' + esc(n.text) + '" autocomplete="off" placeholder="Sustainment Summit slide updates">')
+    + field('nDate', 'Due date', '<input id="nDate" type="date" value="' + esc(n.date) + '">', 'The list sorts itself by this date.')
     + '<p class="eerr" id="eErr" role="alert"></p></div><footer>' + '<span class="sp"></span><button type="button" class="btn" data-e="close">Cancel</button>'
-    + '<button type="button" class="btn pri" data-e="saveNews" data-i="' + i + '">' + (i >= 0 ? 'Save changes' : 'Add announcement') + '</button></footer>', '#nText');
+    + '<button type="button" class="btn pri" data-e="saveNews" data-k="' + esc(i >= 0 ? k : '') + '">' + (i >= 0 ? 'Save changes' : 'Add tasker') + '</button></footer>', '#nText');
 }
-function saveNews(i) {
+function saveNews(k) {
   const v = id => document.getElementById(id).value.trim(), err = document.getElementById('eErr');
-  const n = { text: v('nText'), date: v('nDate') || today() };
-  if (!n.text) { err.textContent = 'Write the announcement.'; return; }
-  if (!dateOk(n.date) || (v('nUntil') && !dateOk(v('nUntil')))) { err.textContent = 'Pick the dates from the calendar.'; return; }
-  if (v('nUntil')) { if (v('nUntil') < n.date) { err.textContent = '“Show until” is before the day it is posted.'; return; } n.until = v('nUntil'); }
-  if (v('nUrl')) { if (!linkOk(v('nUrl'))) { err.textContent = 'That link cannot be opened. Use ' + LINK_HELP + '.'; return; } n.url = v('nUrl'); }
+  const i = k ? noticeById(k) : -1;
+  const n = i >= 0 ? { ...CATALOG.notices[i], text: v('nText'), date: v('nDate') } : { text: v('nText'), date: v('nDate') };
+  if (!n.text) { err.textContent = 'Give the tasker a title.'; return; }
+  if (!dateOk(n.date)) { err.textContent = 'Pick the due date from the calendar.'; return; }
+  delete n.until;   // an end date from an announcement would hide nothing now; a tasker shows until it is deleted
   CATALOG.notices = CATALOG.notices || [];
-  n.id = i >= 0 ? CATALOG.notices[i].id : 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  if (i < 0) n.id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   if (i >= 0) CATALOG.notices[i] = n; else CATALOG.notices.push(n);
-  dlgClose(); edKeep(); toast('Announcement ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
+  CATALOG.notices.sort((a, b) => a.date.localeCompare(b.date));
+  dlgClose(); edKeep(); toast('Tasker ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
 }
-function delNews(i) {
-  const n = CATALOG.notices[i]; if (!n || !confirm('Delete the announcement “' + n.text.slice(0, 80) + '”?')) return;
-  trashPut('notice', n); CATALOG.notices.splice(i, 1); edKeep(); newsList();
+function delNews(k) {
+  const i = noticeById(k), n = CATALOG.notices[i]; if (!n || !confirm('Delete the tasker “' + n.text.slice(0, 80) + '”? It goes to Recently deleted.')) return;
+  trashPut('notice', n); CATALOG.notices.splice(i, 1); edKeep();
 }
 
 // ---- the glossary
@@ -1349,7 +1356,7 @@ function delTerm(term) {
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.12';
+const VERSION = 'v1.13';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -1481,7 +1488,8 @@ function normCatalog(raw) {
     if (!seen.has(it.category)) fixed.push('“' + name + '”: section “' + it.category + '” does not exist; listed under Other');
     out.items.push(it);
   }
-  // announcements for "What's new": text, an optional link, the day it was posted and the day it stops showing
+  // the action tracker (v1.13; it was "What's new" and its announcements, and keeps their shape so older files read):
+  // `text` is the tasker's title and `date` its due date. A link or an end date an older file carries is kept, unused.
   for (const n of (raw && Array.isArray(raw.notices) ? raw.notices : [])) {
     const text = str(n && n.text).slice(0, 300);
     if (!text) continue;
@@ -1489,7 +1497,7 @@ function normCatalog(raw) {
     // an id for the merge: the one it has, or one made from what it says (the same on every copy)
     no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : 'n' + [...(text + no.date)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
     if (dateOk(str(n.until))) no.until = str(n.until);
-    if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('an announcement’s link cannot be opened and was set aside'); }
+    if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('a tasker’s link cannot be opened and was set aside'); }
     out.notices.push(no);
   }
   // the office glossary: a term, what it means, and optionally where to read more
@@ -1816,17 +1824,25 @@ function sectionTab(id) {
     + part('past', 'Past sessions', past, 'No past sessions yet.') + '</div>';
 }
 
-// what's new (announcements, newest first, until their end date) and what's coming up (any dated link in the next 30
-// days, soonest first). It sits at the top of Everything, so the page has a reason to be opened every day.
+// the action tracker (Brad, 21 Dec 2026: "Turn What's New into my action tracker ... a due date and a title ... dates are
+// auto sorted") and what's coming up (any dated link in the next 30 days, soonest first). Taskers are listed soonest
+// due first, whatever order they were added in; one past its date says Overdue, in its colour AND its word.
+const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
 function newsHtml() {
   const now = today(), soon = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-  const news = (CATALOG.notices || []).filter(n => (!n.until || n.until >= now) && n.date <= now).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+  const tasks = taskers();
   const due = citems().filter(c => c.date && c.date >= now && c.date <= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
-  if (!news.length && !due.length && !editing()) return '';
-  const nrow = n => '<li><span class="ldate">' + esc(dateTxt(n.date)) + '</span>' + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span>' + esc(n.text) + '</span>') + '</li>';
+  if (!tasks.length && !due.length && !editing()) return '';
+  const trow = n => {
+    const late = n.date < now, td = n.date === now;
+    return '<li class="task' + (late ? ' late' : td ? ' today' : '') + '"><span class="ldate">' + esc(dateTxt(n.date)) + '</span>'
+      + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>')
+      + (late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
+  };
   const drow = c => '<li><span class="ldate up">' + esc(c.date === now ? 'Today' : dateTxt(c.date)) + '</span>' + (hrefOf(c) ? aOpen(c, ckey(c), '', esc(c.name)) : '<span>' + esc(c.name) + '</span>')
     + '<small>' + esc((catOf(c) || {}).name || '') + '</small></li>';
-  return '<div class="news"><section class="ncard"><h2>What’s new' + HOOK('newsActs') + '</h2>' + (news.length ? '<ul>' + news.map(nrow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
+  return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
+    + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (editing() ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
     + '<section class="ncard"><h2>Coming up<small>next 30 days</small></h2>' + (due.length ? '<ul>' + due.map(drow).join('') + '</ul>' : '<p class="sempty">Nothing dated in the next 30 days.</p>') + '</section></div>';
 }
 function glossHtml(list) {

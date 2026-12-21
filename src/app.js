@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.12';
+const VERSION = 'v1.13';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -136,7 +136,8 @@ function normCatalog(raw) {
     if (!seen.has(it.category)) fixed.push('“' + name + '”: section “' + it.category + '” does not exist; listed under Other');
     out.items.push(it);
   }
-  // announcements for "What's new": text, an optional link, the day it was posted and the day it stops showing
+  // the action tracker (v1.13; it was "What's new" and its announcements, and keeps their shape so older files read):
+  // `text` is the tasker's title and `date` its due date. A link or an end date an older file carries is kept, unused.
   for (const n of (raw && Array.isArray(raw.notices) ? raw.notices : [])) {
     const text = str(n && n.text).slice(0, 300);
     if (!text) continue;
@@ -144,7 +145,7 @@ function normCatalog(raw) {
     // an id for the merge: the one it has, or one made from what it says (the same on every copy)
     no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : 'n' + [...(text + no.date)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
     if (dateOk(str(n.until))) no.until = str(n.until);
-    if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('an announcement’s link cannot be opened and was set aside'); }
+    if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('a tasker’s link cannot be opened and was set aside'); }
     out.notices.push(no);
   }
   // the office glossary: a term, what it means, and optionally where to read more
@@ -471,17 +472,25 @@ function sectionTab(id) {
     + part('past', 'Past sessions', past, 'No past sessions yet.') + '</div>';
 }
 
-// what's new (announcements, newest first, until their end date) and what's coming up (any dated link in the next 30
-// days, soonest first). It sits at the top of Everything, so the page has a reason to be opened every day.
+// the action tracker (Brad, 21 Dec 2026: "Turn What's New into my action tracker ... a due date and a title ... dates are
+// auto sorted") and what's coming up (any dated link in the next 30 days, soonest first). Taskers are listed soonest
+// due first, whatever order they were added in; one past its date says Overdue, in its colour AND its word.
+const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
 function newsHtml() {
   const now = today(), soon = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-  const news = (CATALOG.notices || []).filter(n => (!n.until || n.until >= now) && n.date <= now).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+  const tasks = taskers();
   const due = citems().filter(c => c.date && c.date >= now && c.date <= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
-  if (!news.length && !due.length && !editing()) return '';
-  const nrow = n => '<li><span class="ldate">' + esc(dateTxt(n.date)) + '</span>' + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span>' + esc(n.text) + '</span>') + '</li>';
+  if (!tasks.length && !due.length && !editing()) return '';
+  const trow = n => {
+    const late = n.date < now, td = n.date === now;
+    return '<li class="task' + (late ? ' late' : td ? ' today' : '') + '"><span class="ldate">' + esc(dateTxt(n.date)) + '</span>'
+      + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>')
+      + (late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
+  };
   const drow = c => '<li><span class="ldate up">' + esc(c.date === now ? 'Today' : dateTxt(c.date)) + '</span>' + (hrefOf(c) ? aOpen(c, ckey(c), '', esc(c.name)) : '<span>' + esc(c.name) + '</span>')
     + '<small>' + esc((catOf(c) || {}).name || '') + '</small></li>';
-  return '<div class="news"><section class="ncard"><h2>What’s new' + HOOK('newsActs') + '</h2>' + (news.length ? '<ul>' + news.map(nrow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
+  return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
+    + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (editing() ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
     + '<section class="ncard"><h2>Coming up<small>next 30 days</small></h2>' + (due.length ? '<ul>' + due.map(drow).join('') + '</ul>' : '<p class="sempty">Nothing dated in the next 30 days.</p>') + '</section></div>';
 }
 function glossHtml(list) {

@@ -356,3 +356,15 @@ ol.steps li{margin:0 0 8px}
 @media (max-width:900px){.feature{grid-template-columns:auto minmax(0,1fr)}.facts{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;border-left:0;border-top:1px solid var(--cardLine)}}
 @media (max-width:560px){.feature{grid-template-columns:1fr}.fmark{width:auto;padding:14px}.fmark svg{width:64px;height:64px}.fchk{grid-template-columns:1fr}.feature h2{font-size:24px}}
 @media print{.feature{box-shadow:none;break-inside:avoid}}
+
+/* the action tracker: soonest due first; past due in red AND the word Overdue; the pencil and bin only while editing */
+.ncard li.task{align-items:center}
+.ncard li.task .ttl{font-weight:600}
+.ncard li.task .flag{margin-left:auto;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid}
+.ncard li.late .ldate{background:#f6dcdc;color:#8a1c1c}
+.ncard li.late .flag{color:#8a1c1c;background:#fbeaea;border-color:#b03a3a}
+.ncard li.today .ldate{background:var(--ochreBg);color:var(--ochre)}
+.ncard li.today .flag{color:var(--ochre);background:var(--ochreBg);border-color:var(--ochre)}
+.ncard .tacts{display:inline-flex;gap:2px;margin-left:auto}
+.ncard li.task .flag + .tacts{margin-left:4px}
+.ncard li.task .ldate{min-width:84px;text-align:center;box-sizing:border-box}
