@@ -202,10 +202,27 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await csvD.saveAs(D + 'links.csv'); const csv = readFileSync(D + 'links.csv', 'utf8'); if (process.env.SHOW_CSV) console.log(csv);
   ok(/^﻿Name,Link,Section,Type,Note,Date,Keywords,Last checked/.test(csv) && /DD 448,https:\/\/forms\.example\.mil\/dd448-v2\.pdf,Forms,PDF,,,MIPR interdepartmental,\r?\n/.test(csv), 'Export to Excel writes every link, the pasted update included (a new address clears its last-checked date)');
   ok(/SFCB board,[^\n]*,2026-12-15,/.test(csv), 'a pasted US date is stored as a date');
-  // announcements: one showing, one already ended
+  // the action tracker (v1.13): a title and a due date each, added in any order, listed soonest due first
   await h.click('.tabs [data-tab="all"]');
-  await h.click('[data-e="addNews"]'); await h.fill('#nText', 'Closeout guidance is out'); await h.fill('#nUrl', 'https://x.sharepoint.com/closeout'); await h.click('[data-e="saveNews"]');
-  await h.click('[data-e="addNews"]'); await h.fill('#nText', 'An old notice'); await h.fill('#nDate', iso(-20)); await h.fill('#nUntil', iso(-1)); await h.click('[data-e="saveNews"]');
+  await h.click('[data-e="addNews"]'); await h.fill('#nText', 'Summit slide updates'); await h.click('[data-e="saveNews"]');
+  ok(/due date/.test(await h.$eval('#eErr', e => e.textContent)), 'a tasker with no due date is refused');
+  await h.fill('#nDate', iso(32)); await h.click('[data-e="saveNews"]');
+  await h.click('[data-e="addNews"]'); await h.fill('#nText', 'Closeout guidance is out'); await h.fill('#nDate', iso(5)); await h.click('[data-e="saveNews"]');
+  await h.click('[data-e="addNews"]'); await h.fill('#nText', 'Late data call'); await h.fill('#nDate', iso(-2)); await h.click('[data-e="saveNews"]');
+  await h.click('[data-e="addNews"]'); await h.fill('#nText', 'Drop me'); await h.fill('#nDate', iso(1)); await h.click('[data-e="saveNews"]');
+  ok(JSON.stringify(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Late data call', 'Drop me', 'Closeout guidance is out', 'Summit slide updates']), 'taskers are sorted by due date, whatever order they were added in');
+  ok(await h.$eval('.news li.task.late', e => /Late data call/.test(e.textContent) && /Overdue/.test(e.textContent)), 'a tasker past its due date says Overdue');
+  await h.click('.news li.task:has(.ttl:text-is("Drop me")) [data-e="delNews"]');
+  ok(!(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))).includes('Drop me'), 'a tasker is deleted from its row');
+  await h.click('.news li.task:has(.ttl:text-is("Summit slide updates")) [data-e="editNews"]'); await h.fill('#nDate', iso(3)); await h.click('[data-e="saveNews"]');
+  ok((await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent)))[1] === 'Summit slide updates', 'a changed due date moves the tasker to its place');
+  await h.click('.news li.task:has(.ttl:text-is("Late data call")) .tdone');
+  const tl1 = await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent));
+  ok(tl1[tl1.length - 1] === 'Late data call' && await h.$eval('.news li.task.done', e => /Done/.test(e.textContent) && !/Overdue/.test(e.textContent)) && /2 open/.test(await h.$eval('.news h2', e => e.textContent)), 'ticking done moves a tasker to the bottom, marked Done, out of the open count', JSON.stringify(tl1));
+  ok(await h.$eval('.news li.task.done .tdone', e => e.checked && document.activeElement === e), 'the done box stays ticked and keeps the keyboard');
+  await h.click('.news li.task.done .tdone'); ok(!(await h.$('.news li.task.done')), 'unticking reopens it');
+  await h.click('.news li.task:has(.ttl:text-is("Late data call")) .tdone'); await h.click('[data-e="clearDone"]');
+  ok(!(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'Clear done removes the done taskers');
   // glossary
   await h.click('.tabs [data-tab="gloss"]');
   await h.click('[data-e="addTerm"]'); await h.fill('#gTerm', 'ufr'); await h.fill('#gMean', 'dup'); await h.click('[data-e="saveTerm"]');
@@ -228,7 +245,7 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   const rep = await t.$eval('a[aria-label="Report a broken link: TSP"]', a => decodeURIComponent(a.getAttribute('href')));
   ok(rep.startsWith('mailto:office.box@example.mil?') && rep.includes('“TSP”') && rep.includes('https://www.tsp.gov/'), 'the flag on a link emails a report naming it and its address');
   const newsTxt = await t.$eval('.news', e => e.textContent);
-  ok(newsTxt.includes('Closeout guidance is out') && !newsTxt.includes('An old notice'), 'What’s new shows the announcement, not the ended one');
+  ok(/Action tracker/.test(newsTxt) && newsTxt.includes('Closeout guidance is out') && !newsTxt.includes('Drop me') && !(await t.$('.news [data-e="editNews"]')), 'the team copy shows the action tracker, with no pencil until editing');
   ok(newsTxt.includes('SFCB board') || !(iso(30) >= '2026-12-15' && iso(0) <= '2026-12-15'), 'Coming up lists a dated link in the next 30 days');
   await t.focus('.lrow:has(.cname:text-is("DD 448")) .cname'); await t.keyboard.press('Tab');
   ok(/Copy the link to DD 448|Browser version of DD 448/.test(await t.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent)), 'Tab from a link reaches its controls, drawn as the keyboard arrives');

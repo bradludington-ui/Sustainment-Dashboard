@@ -62,6 +62,12 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   `--steal`, ...). A status is always its colour AND its word. Marks are ORBIT's family: a ring, a satellite at two
   o'clock, and something inside.
 - **Escape everything drawn** (`esc()` in `src/app.js`), even from the tool list: a quote in a tagline must not break a card.
+- **What's new is the action tracker (v1.13, Brad, 21 Dec 2026: "a due date and a title ... dates are auto sorted").**
+  A tasker is stored as an announcement was (`notices`: `text` = title, `date` = due date, `id`), so merge, Recently
+  deleted and Import carry it unchanged. `taskers()` sorts soonest due first; past due says Overdue (colour AND word).
+  The done box (`doneNews`, every copy, no Edit links needed; it asks the name once for the log) stores `done` (the day
+  ticked) and drops the tasker below the open ones, struck through; Clear done sends them to Recently deleted. An older
+  file's `until` and `url` are kept but not offered.
 - **One tool is a panel, two or more a row (v1.12).** With one tool in `tools.js` it is `toolFeature()` at the top of
   Everything: its logo large on the hero's navy, what it is, and Open / Copy link; there is no Tools tab. Adding a
   second tool brings back the Tools row and tab (`toolsTabOn()`), with no other change.

@@ -27,7 +27,7 @@ Everything the page shows comes from one file, **`src/tools.js`**. Its header ex
 (on the Everything tab; with more than one tool, on each tile of the Tools row). Type where the tool lives: a web address (`https://…`) or a network path
 (`\\server\share\Dashboards\APEX.html`, `S:\Budget\APEX.html`); **Try it** opens it, and **Save** keeps it in the
 file, merged like any other link. That link wins over the one in `tools.js`; **Use the built-in link** goes back to it.
-Catalog links, announcements and glossary links take a network path too.
+Catalog links and glossary links take a network path too.
 
 A network path opens when the dashboard itself is opened from the network or from a computer. Edge and Chrome refuse
 to open a `file://` address from a page served over https (a dashboard opened in Teams or SharePoint) unless the
@@ -48,7 +48,7 @@ the **Recording** type.
 
 ### What the team sees
 
-- **What's new** (your announcements) and **Coming up** (every dated link in the next 30 days) at the top of Everything.
+- **Action tracker** (a title and a due date each, soonest due first, overdue flagged) and **Coming up** (every dated link in the next 30 days) at the top of Everything.
 - **Links updated 22 Nov 2026** in the welcome band, so anyone can tell how current their copy is. A copy opened from a
   **Downloads** folder says it is a downloaded copy that will not change, and to open the dashboard from Teams.
 - **⚑ Report a broken link** on every link and **Suggest a link** at the top: each opens an email to the office
@@ -60,7 +60,7 @@ the **Recording** type.
 ### Anyone can add, change and delete links
 
 Everyone's copy has **✎ Edit links** at the top. The first time, it asks the person's name (kept in their browser) for
-the change log. Then **+ Link** on a section, the pencil and bin on a link, **+ Add a section**, **+ Announcement**,
+the change log. Then **+ Link** on a section, the pencil and bin on a link, **+ Add a section**, **+ Tasker**,
 **+ Add a term**, **Paste from Excel…**, **Export to Excel** and **Needs checking**.
 
 - **Nothing is lost by two people working at once.** **Save** merges: it lays this person's changes over the newest

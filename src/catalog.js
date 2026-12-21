@@ -46,7 +46,7 @@ const CATALOG = {
     { name: 'Execution Review Slides',  note: '',                                                    category: 'briefings', type: 'powerpoint', url: '' },
   ],
 
-  // announcements for What's new (added in the page: Edit catalog › + Announcement)
+  // the action tracker: a title (text) and a due date (date) each (added in the page: Edit links › + Tasker)
   notices: [],
 
   // the office glossary: a starting set, worded plainly. Check them against how the office uses each term; change,
