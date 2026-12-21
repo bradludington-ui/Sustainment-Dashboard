@@ -77,6 +77,7 @@ if (C) {
     terms.add(String(g.term).toLowerCase());
     if (g.url !== undefined && !okUrl(g.url)) fail('glossary ' + g.term + ': url must be https://');
   }
+  for (const n of C.keydates || []) if (!n.title || !/^\d{4}-\d{2}-\d{2}$/.test(n.date || '')) fail('a key date needs a title and a date: ' + JSON.stringify(n).slice(0, 80));
   for (const n of C.notices || []) if (!n.text || !/^\d{4}-\d{2}-\d{2}$/.test(n.date || '')) fail('a tasker needs a title (text) and a due date: ' + JSON.stringify(n).slice(0, 80));
   if (C.meta && C.meta.contact && !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(C.meta.contact)) fail('meta.contact is not an email address');
   for (const c of C.items || []) {

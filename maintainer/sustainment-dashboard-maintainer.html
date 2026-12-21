@@ -381,12 +381,24 @@ ol.steps li{margin:0 0 8px}
 .ncard li.done .ttl,.ncard li.done a{text-decoration:line-through;color:var(--smut);font-weight:400}
 .ncard li.done .ldate{background:var(--spanel);color:var(--smut)}
 .ncard li.done .flag{color:var(--green);background:var(--greenBg);border-color:var(--green)}
+
+/* v1.14: the action tracker on the left; announcements and key dates stacked on the right */
+.news{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+.nside{display:grid;gap:16px;min-width:0}
+.ncard li.kd .kin{color:var(--smut)}
+.ncard li.kd.today .kin{color:var(--ochre);font-weight:700}
+.ncard li.kd.past{opacity:1}.ncard li.kd.past .ttl{color:var(--smut)}
+.ncard li.kd .tacts,.ncard li.post .tacts{margin-left:auto}
+.ncard li.kd .kin + .tacts{margin-left:4px}
+.ncard li.post a,.ncard li.post .ttl{font-weight:600}
+@media (max-width:900px){.news{grid-template-columns:1fr}}
+.ncard li.kd .ldate,.ncard li.post .ldate{min-width:84px;text-align:center;box-sizing:border-box}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the tools</a>
 <div id="app"><p class="boot">Opening the Sustainment Dashboard&hellip;</p></div>
-<script id="catData" type="application/json">{"meta":{},"categories":[{"id":"start","name":"Start here","blurb":"New to the office? Begin with these: who we are, what we do, and where things live."},{"id":"trackers","name":"Trackers","blurb":"Working spreadsheets the office keeps current."},{"id":"briefings","name":"Briefings & slides","blurb":"Recurring reviews and the decks behind them."},{"id":"forms","name":"Forms","blurb":"Forms to fill in, and where to send them."},{"id":"websites","name":"Job websites","blurb":"Websites used for the work itself."},{"id":"af","name":"Air Force employees","blurb":"Pay, personnel, training and support for Air Force employees.","tab":true,"tabName":"Air Force"},{"id":"navy","name":"Navy employees","blurb":"Pay, personnel, training and support for Navy employees.","tab":true,"tabName":"Navy"},{"id":"training","name":"Training","blurb":"The training schedule, and past sessions with their topics and recordings.","tab":true},{"id":"reference","name":"Reference","blurb":"Guidance, templates and policy."},{"id":"sites","name":"Sites & dashboards","blurb":"Team sites, channels and other dashboards in Teams."}],"items":[{"name":"ATR/BTR Tracker","note":"Above- and below-threshold reprogramming actions.","category":"trackers","type":"excel","url":""},{"name":"Funds Control Tracker","note":"","category":"trackers","type":"excel","url":""},{"name":"Office overview","note":"Who we are, what we do, who to ask.","category":"start","type":"powerpoint","url":""},{"name":"Training schedule","note":"Upcoming sessions and how to sign up.","category":"training","type":"sharepoint","url":""},{"name":"Execution Review Slides","note":"","category":"briefings","type":"powerpoint","url":""}],"notices":[],"glossary":[{"term":"ATR","meaning":"Above Threshold Reprogramming: moving funds above the amount a component may move on its own, so it needs approval (and congressional notification) before it happens."},{"term":"BTR","meaning":"Below Threshold Reprogramming: moving funds within the limits a component may move on its own authority."},{"term":"BA","meaning":"Budget Authority: the authority, given in law, to commit the government to spend money."},{"term":"BES","meaning":"Budget Estimate Submission: a component’s budget for the coming year, built from its POM and sent up for review."},{"term":"CLIN","meaning":"Contract Line Item Number: one priced item or service on a contract."},{"term":"CR","meaning":"Continuing Resolution: a law that funds the government at roughly the prior year’s rate when the year’s appropriation has not been passed. New starts are not allowed under a CR."},{"term":"FYDP","meaning":"Future Years Defense Program: the department’s plan of forces and money for the budget year and the four years after it."},{"term":"MIPR","meaning":"Military Interdepartmental Purchase Request (DD Form 448): how one DoD activity orders goods or services from, and sends funds to, another."},{"term":"O&M","meaning":"Operation and Maintenance: the appropriation that pays for day-to-day operations, sustainment and civilian pay. Generally available to obligate for one year."},{"term":"PB","meaning":"President’s Budget: the budget the President sends to Congress each year."},{"term":"PMO","meaning":"Program Management Office: the office that manages a program’s cost, schedule and performance."},{"term":"POM","meaning":"Program Objective Memorandum: a component’s proposed program for the FYDP years, the starting point of each PPBE cycle."},{"term":"PPBE","meaning":"Planning, Programming, Budgeting and Execution: the department’s yearly process for deciding what to fund and then spending it."},{"term":"UFR","meaning":"Unfunded Requirement: a need the current budget does not pay for."},{"term":"WBS","meaning":"Work Breakdown Structure: a program’s work divided into parts, each of which can be costed and tracked."}]}</script>
+<script id="catData" type="application/json">{"meta":{},"categories":[{"id":"start","name":"Start here","blurb":"New to the office? Begin with these: who we are, what we do, and where things live."},{"id":"trackers","name":"Trackers","blurb":"Working spreadsheets the office keeps current."},{"id":"briefings","name":"Briefings & slides","blurb":"Recurring reviews and the decks behind them."},{"id":"forms","name":"Forms","blurb":"Forms to fill in, and where to send them."},{"id":"websites","name":"Job websites","blurb":"Websites used for the work itself."},{"id":"af","name":"Air Force employees","blurb":"Pay, personnel, training and support for Air Force employees.","tab":true,"tabName":"Air Force"},{"id":"navy","name":"Navy employees","blurb":"Pay, personnel, training and support for Navy employees.","tab":true,"tabName":"Navy"},{"id":"training","name":"Training","blurb":"The training schedule, and past sessions with their topics and recordings.","tab":true},{"id":"reference","name":"Reference","blurb":"Guidance, templates and policy."},{"id":"sites","name":"Sites & dashboards","blurb":"Team sites, channels and other dashboards in Teams."}],"items":[{"name":"ATR/BTR Tracker","note":"Above- and below-threshold reprogramming actions.","category":"trackers","type":"excel","url":""},{"name":"Funds Control Tracker","note":"","category":"trackers","type":"excel","url":""},{"name":"Office overview","note":"Who we are, what we do, who to ask.","category":"start","type":"powerpoint","url":""},{"name":"Training schedule","note":"Upcoming sessions and how to sign up.","category":"training","type":"sharepoint","url":""},{"name":"Execution Review Slides","note":"","category":"briefings","type":"powerpoint","url":""}],"notices":[],"posts":[],"keydates":[{"title":"End of Q1 FY27","date":"2026-12-31"},{"title":"End of Q2 FY27","date":"2027-03-31"},{"title":"End of Q3 FY27","date":"2027-06-30"},{"title":"End of FY27","date":"2027-09-30"}],"glossary":[{"term":"ATR","meaning":"Above Threshold Reprogramming: moving funds above the amount a component may move on its own, so it needs approval (and congressional notification) before it happens."},{"term":"BTR","meaning":"Below Threshold Reprogramming: moving funds within the limits a component may move on its own authority."},{"term":"BA","meaning":"Budget Authority: the authority, given in law, to commit the government to spend money."},{"term":"BES","meaning":"Budget Estimate Submission: a component’s budget for the coming year, built from its POM and sent up for review."},{"term":"CLIN","meaning":"Contract Line Item Number: one priced item or service on a contract."},{"term":"CR","meaning":"Continuing Resolution: a law that funds the government at roughly the prior year’s rate when the year’s appropriation has not been passed. New starts are not allowed under a CR."},{"term":"FYDP","meaning":"Future Years Defense Program: the department’s plan of forces and money for the budget year and the four years after it."},{"term":"MIPR","meaning":"Military Interdepartmental Purchase Request (DD Form 448): how one DoD activity orders goods or services from, and sends funds to, another."},{"term":"O&M","meaning":"Operation and Maintenance: the appropriation that pays for day-to-day operations, sustainment and civilian pay. Generally available to obligate for one year."},{"term":"PB","meaning":"President’s Budget: the budget the President sends to Congress each year."},{"term":"PMO","meaning":"Program Management Office: the office that manages a program’s cost, schedule and performance."},{"term":"POM","meaning":"Program Objective Memorandum: a component’s proposed program for the FYDP years, the starting point of each PPBE cycle."},{"term":"PPBE","meaning":"Planning, Programming, Budgeting and Execution: the department’s yearly process for deciding what to fund and then spending it."},{"term":"UFR","meaning":"Unfunded Requirement: a need the current budget does not pay for."},{"term":"WBS","meaning":"Work Breakdown Structure: a program’s work divided into parts, each of which can be costed and tracked."}]}</script>
 <script>
 // ===== tools.js =====
 // THE TOOL LIST. This is the only file you edit to add, change or retire a tool.
@@ -530,7 +542,7 @@ const ED = { on: false, fileSig: '', teamSig: '', dirty: false, undo: null, base
 const IS_MAINT = () => typeof openSettings === 'function';
 // every part of a catalog that is written to a file. sigOf leaves out the stamp and version Save writes, so saving one
 // copy never makes another read as changed.
-const catOut = cat => ({ meta: cat.meta || {}, categories: cat.categories, items: cat.items, notices: cat.notices || [], glossary: cat.glossary || [], tools: cat.tools || [], trash: cat.trash || [], log: cat.log || [] });
+const catOut = cat => ({ meta: cat.meta || {}, categories: cat.categories, items: cat.items, notices: cat.notices || [], posts: cat.posts || [], keydates: cat.keydates || [], glossary: cat.glossary || [], tools: cat.tools || [], trash: cat.trash || [], log: cat.log || [] });
 const sigOf = cat => { const o = catOut(cat), m = { ...o.meta }; delete m.updated; delete m.version; const j = JSON.stringify({ ...o, meta: m }); let h = 5381; for (let i = 0; i < j.length; i++) h = ((h * 33) ^ j.charCodeAt(i)) >>> 0; return j.length + '.' + h.toString(36); };
 const plainOf = cat => JSON.parse(JSON.stringify(catOut(cat)));
 const plainCat = () => plainOf(CATALOG);
@@ -590,6 +602,8 @@ function merge3(B, M, T) {
   out.items = merge3list(B.items, M.items, T.items, c => ckey(c), c => 'link “' + c.name + '”', conflicts);
   out.glossary = merge3list(B.glossary, M.glossary, T.glossary, g => g.term.toLowerCase(), g => 'term “' + g.term + '”', conflicts);
   out.notices = merge3list(B.notices, M.notices, T.notices, n => n.id, n => 'tasker “' + n.text.slice(0, 40) + '”', conflicts);
+  out.posts = merge3list(B.posts, M.posts, T.posts, n => n.id, n => 'announcement “' + n.text.slice(0, 40) + '”', conflicts);
+  out.keydates = merge3list(B.keydates, M.keydates, T.keydates, n => n.id, n => 'key date “' + n.title.slice(0, 40) + '”', conflicts);
   out.tools = merge3list(B.tools, M.tools, T.tools, x => x.id, x => 'the link to ' + toolName(x.id), conflicts);
   out.trash = merge3list(B.trash, M.trash, T.trash, x => x.id, () => 'a deleted item', []);
   for (const f of new Set(Object.keys(M.meta || {}).concat(Object.keys(T.meta || {})))) {
@@ -615,6 +629,8 @@ function describe(B, M) {
   run(B.items, M.items, c => ckey(c), 'link', c => c.name);
   run(B.glossary, M.glossary, g => g.term.toLowerCase(), 'term', g => g.term);
   run(B.notices, M.notices, n => n.id, 'tasker', n => n.text.slice(0, 50));
+  run(B.posts, M.posts, n => n.id, 'announcement', n => n.text.slice(0, 50));
+  run(B.keydates, M.keydates, n => n.id, 'key date', n => n.title.slice(0, 50));
   run(B.tools, M.tools, x => x.id, 'the link to', x => toolName(x.id));
   const mb = { ...B.meta }, mm = { ...M.meta }; for (const o of [mb, mm]) { delete o.updated; delete o.version; }
   if (!same(mb, mm)) out.push('changed the office settings');
@@ -802,8 +818,8 @@ function trashPut(kind, rec, extra) {
 }
 function trashList() {
   const T = (CATALOG.trash || []).slice().reverse();
-  const nm = x => x.kind === 'link' ? x.rec.name : x.kind === 'section' ? x.rec.name + (x.links && x.links.length ? ' (and its ' + x.links.length + ' links)' : '') : x.kind === 'term' ? x.rec.term : x.rec.text;
-  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Tasker' };
+  const nm = x => x.kind === 'link' ? x.rec.name : x.kind === 'section' ? x.rec.name + (x.links && x.links.length ? ' (and its ' + x.links.length + ' links)' : '') : x.kind === 'term' ? x.rec.term : x.kind === 'keydate' ? x.rec.title : x.rec.text;
+  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Tasker', post: 'Announcement', keydate: 'Key date' };
   dlg('<header><h2 id="sdlgT">Recently deleted</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<p class="eh">Everything deleted in the last 90 days. Restore puts it back (save afterwards).</p>'
     + (T.length ? '<ul class="llist boxed">' + T.map(x => '<li class="lrow"><span class="lmain"><span class="cname nolink">' + esc(nm(x)) + '</span><small>' + esc(noun[x.kind] || x.kind) + ' · deleted by ' + esc(x.who) + ', ' + esc(new Date(x.t).toLocaleString()) + '</small></span>'
@@ -818,6 +834,7 @@ function restoreTrash(id) {
   if (x.kind === 'section') { if (!cats().some(k => k.id === x.rec.id)) CATALOG.categories.push(x.rec); (x.links || []).forEach(putLink); }
   if (x.kind === 'term' && !glossary().some(g => g.term.toLowerCase() === x.rec.term.toLowerCase())) CATALOG.glossary.push(x.rec);
   if (x.kind === 'notice') CATALOG.notices.push(x.rec);
+  if (x.kind === 'post' || x.kind === 'keydate') { const L = SIDE[x.kind].list; CATALOG[L] = (CATALOG[L] || []).concat([x.rec]); }
   CATALOG.trash.splice(i, 1);
   edKeep(); trashList(); toast('Restored (not saved yet)');
 }
@@ -1018,7 +1035,7 @@ async function importFile(f) {
   IMP = { cat, name: f.name, team: !t.includes(FA) };
   const M = cat.meta, saved = M.updated ? new Date(M.updated) : null;
   const n = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
-  const sum = c => n(c.items.length, 'link') + ', ' + n(c.categories.length, 'section') + ', ' + n(c.glossary.length, 'glossary term') + ', ' + n(c.notices.length, 'tasker');
+  const sum = c => n(c.items.length, 'link') + ', ' + n(c.categories.length, 'section') + ', ' + n(c.glossary.length, 'glossary term') + ', ' + n(c.notices.length, 'tasker') + ', ' + n((c.posts || []).length, 'announcement') + ', ' + n((c.keydates || []).length, 'key date');
   const merge = importMerge(cat, true);
   dlg('<header><h2 id="sdlgT">' + (IS_MAINT() ? 'Import from your last version' : 'Import from another copy') + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<table class="imptab"><tr><th>File</th><td>' + esc(f.name) + (IMP.team ? ' <span class="eh">(a team copy)</span>' : '') + '</td></tr>'
@@ -1040,9 +1057,11 @@ function importMerge(cat, dry) {
   const links = cat.items.filter(c => !has(CATALOG.items, 'name', c.name));
   const terms = cat.glossary.filter(g => !has(CATALOG.glossary || [], 'term', g.term));
   const news = cat.notices.filter(x => !has(CATALOG.notices || [], 'text', x.text));
+  const posts = (cat.posts || []).filter(x => !has(CATALOG.posts || [], 'text', x.text));
+  const kds = (cat.keydates || []).filter(x => !(CATALOG.keydates || []).some(k => k.title.toLowerCase() === x.title.toLowerCase() && k.date === x.date));
   const n = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
   const tset0 = new Set((CATALOG.tools || []).map(x => x.id)), tn = (cat.tools || []).filter(x => !tset0.has(x.id)).length;
-  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'tasker'), n(tn, 'tool link')].join(', ');
+  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'tasker'), n(posts.length, 'announcement'), n(kds.length, 'key date'), n(tn, 'tool link')].join(', ');
   const ids = new Set(cats().map(k => k.id));
   for (const k of secs) { const nk = { ...k }; if (ids.has(nk.id)) nk.id = slugId(nk.name, ids); ids.add(nk.id); CATALOG.categories.push(nk); }
   // a link keeps its section by the section's NAME, which is what both copies agree on
@@ -1056,12 +1075,14 @@ function importMerge(cat, dry) {
   }
   CATALOG.glossary = (CATALOG.glossary || []).concat(terms);
   CATALOG.notices = (CATALOG.notices || []).concat(news);
+  CATALOG.posts = (CATALOG.posts || []).concat(posts);
+  CATALOG.keydates = (CATALOG.keydates || []).concat(kds);
   if (!CATALOG.meta.contact && cat.meta.contact) CATALOG.meta.contact = cat.meta.contact;
   if (!CATALOG.meta.office && cat.meta.office) CATALOG.meta.office = cat.meta.office;
   // a tool link this copy has not set comes across from the other
   const tset = new Set((CATALOG.tools || []).map(x => x.id)), tnew = (cat.tools || []).filter(x => !tset.has(x.id));
   CATALOG.tools = (CATALOG.tools || []).concat(tnew);
-  return links.length + secs.length + terms.length + news.length + tnew.length;
+  return links.length + secs.length + terms.length + news.length + posts.length + kds.length + tnew.length;
 }
 function importReplace() {
   const c = IMP.cat, keepVer = CATALOG.meta.version;
@@ -1073,7 +1094,9 @@ function importReplace() {
   const seen = new Set(), log = [];
   for (const e of (CATALOG.log || []).concat(c.log || [])) { const k = e.t + '|' + e.who + '|' + e.what; if (!seen.has(k)) { seen.add(k); log.push(e); } }
   const ids = new Set(), trash = (CATALOG.trash || []).concat(c.trash || [], gone).filter(x => !ids.has(x.id) && ids.add(x.id));
-  CATALOG = { meta: { ...c.meta }, categories: c.categories, items: c.items, notices: c.notices, glossary: c.glossary, tools: c.tools, fixed: c.fixed,
+  CATALOG = { meta: { ...c.meta }, categories: c.categories, items: c.items, notices: c.notices,
+    // a file from before v1.14 has no announcements or key dates: this page's are kept rather than emptied
+    posts: (c.posts || []).length ? c.posts : (CATALOG.posts || []), keydates: (c.keydates || []).length ? c.keydates : (CATALOG.keydates || []), glossary: c.glossary, tools: c.tools, fixed: c.fixed,
     trash, log: log.sort((a, x) => a.t.localeCompare(x.t)).slice(-LOG_MAX) };
   if (gone.length) setTimeout(() => toast(gone.length + ' link(s) the imported file did not have are in Recently deleted'), 2300);
   // what this page's file says it is stays as it is until it is saved: the version and stamp belong to the file written
@@ -1155,6 +1178,10 @@ const MAINT_HOOKS = {
         case 'saveNews': saveNews(b.dataset.k); break;
         case 'delNews': delNews(b.dataset.k); break;
         case 'doneNews': doneNews(k); break;
+        case 'sideAdd': sideForm(b.dataset.kind, ''); break;
+        case 'sideEdit': sideForm(b.dataset.kind, k); break;
+        case 'sideSave': sideSave(b.dataset.kind, k); break;
+        case 'sideDel': sideDel(b.dataset.kind, k); break;
         case 'clearDone': clearDone(); break;
         case 'addTerm': termForm(''); break;
         case 'editTerm': termForm(b.dataset.t); break;
@@ -1220,6 +1247,9 @@ const MAINT_HOOKS = {
   },
   catalogFoot: () => '<div class="addsec"><button type="button" class="btn" data-e="addSection">+ Add a section</button></div>',
   newsActs: () => ED.on ? ' <span class="nacts">' + ((CATALOG.notices || []).some(n => n.done) ? '<button type="button" class="btn sm" data-e="clearDone">Clear done</button>' : '') + '<button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
+  listAdd: kind => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="sideAdd" data-kind="' + kind + '">+ ' + SIDE[kind].add + '</button></span>' : '',
+  listActs: (kind, n) => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="sideEdit" data-kind="' + kind + '" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(SIDE[kind].name(n)) + '">' + UI.edit + '</button>'
+    + '<button type="button" class="lic ed danger" data-e="sideDel" data-kind="' + kind + '" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(SIDE[kind].name(n)) + '">' + UI.trash + '</button></span>' : '',
   taskActs: n => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="editNews" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(n.text) + '">' + UI.edit + '</button>'
     + '<button type="button" class="lic ed danger" data-e="delNews" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(n.text) + '">' + UI.trash + '</button></span>' : '',
   glossFoot: () => ED.on ? '<div class="addsec top"><button type="button" class="btn" data-e="addTerm">+ Add a term</button></div>' : '',
@@ -1364,6 +1394,37 @@ function pasteCheck(apply) {
   toast('Added ' + adds.length + ', updated ' + upd.length + ' (not saved yet)');
 }
 
+// ---- announcements and key dates (v1.14): the two cards beside the action tracker, edited the same way
+const SIDE = {
+  post:    { list: 'posts',    noun: 'announcement', add: 'Announcement', name: n => n.text,  text: 'text',  label: 'Announcement', dateLabel: 'Posted', dateHint: 'Newest shows first.', link: true },
+  keydate: { list: 'keydates', noun: 'key date',     add: 'Key date',     name: n => n.title, text: 'title', label: 'What',         dateLabel: 'Date',   dateHint: 'Shown from today on, soonest first; it drops off after the day.' },
+};
+function sideForm(kind, k) {
+  const D = SIDE[kind], L = CATALOG[D.list] || [], i = k ? L.findIndex(x => x.id === k) : -1, n = i >= 0 ? L[i] : { date: kind === 'post' ? today() : '' };
+  dlg('<header><h2 id="sdlgT">' + (i >= 0 ? 'Change ' : 'Add ') + (kind === 'post' ? 'an ' : 'a ') + D.noun + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
+    + field('sText', D.label, '<input id="sText" type="text" maxlength="' + (kind === 'post' ? 300 : 200) + '" value="' + esc(n[D.text] || '') + '" autocomplete="off" placeholder="' + (kind === 'post' ? 'Year-end closeout guidance is out' : 'End of Q2 (FY27)') + '">')
+    + field('sDate', D.dateLabel, '<input id="sDate" type="date" value="' + esc(n.date || '') + '">', D.dateHint)
+    + (D.link ? field('sUrl', 'Link', '<input id="sUrl" type="text" inputmode="url" spellcheck="false" maxlength="2000" placeholder="https://… (optional)" value="' + esc(n.url || '') + '" autocomplete="off">') : '')
+    + '<p class="eerr" id="eErr" role="alert"></p></div><footer><span class="sp"></span><button type="button" class="btn" data-e="close">Cancel</button>'
+    + '<button type="button" class="btn pri" data-e="sideSave" data-kind="' + kind + '" data-k="' + esc(i >= 0 ? k : '') + '">' + (i >= 0 ? 'Save changes' : 'Add ' + D.noun) + '</button></footer>', '#sText');
+}
+function sideSave(kind, k) {
+  const D = SIDE[kind], v = id => (document.getElementById(id) || { value: '' }).value.trim(), err = document.getElementById('eErr');
+  const L = CATALOG[D.list] = CATALOG[D.list] || [], i = k ? L.findIndex(x => x.id === k) : -1;
+  const n = { [D.text]: v('sText'), date: v('sDate') };
+  if (!n[D.text]) { err.textContent = kind === 'post' ? 'Write the announcement.' : 'Say what the date is.'; return; }
+  if (!dateOk(n.date)) { err.textContent = 'Pick the date from the calendar.'; return; }
+  if (D.link && v('sUrl')) { if (!linkOk(v('sUrl'))) { err.textContent = 'That link cannot be opened. Use ' + LINK_HELP + '.'; return; } n.url = v('sUrl'); }
+  n.id = i >= 0 ? L[i].id : kind[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  if (i >= 0) L[i] = n; else L.push(n);
+  dlgClose(); edKeep(); toast(D.add + ' ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
+}
+function sideDel(kind, k) {
+  const D = SIDE[kind], L = CATALOG[D.list] || [], i = L.findIndex(x => x.id === k), n = L[i];
+  if (!n || !confirm('Delete the ' + D.noun + ' “' + D.name(n).slice(0, 80) + '”? It goes to Recently deleted.')) return;
+  trashPut(kind, n); L.splice(i, 1); edKeep();
+}
+
 // ---- the action tracker: a tasker is a title and a due date, nothing else (Brad, 21 Dec 2026). It is stored as the
 // announcements were (`notices`: text, date, id), so the merge, Recently deleted and Import carry it unchanged; the
 // list sorts itself by due date (`taskers()` in app.js), so a tasker added late lands in its place.
@@ -1448,7 +1509,7 @@ function delTerm(term) {
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.13';
+const VERSION = 'v1.14';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -1593,6 +1654,24 @@ function normCatalog(raw) {
     if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('a tasker’s link cannot be opened and was set aside'); }
     out.notices.push(no);
   }
+  // announcements (office news: text, the day posted, an optional link) and key dates (a title and a day: quarter ends,
+  // CR end, closeout cut-offs), v1.14 (Brad, 21 Dec 2026, in place of Coming up). Ids for the merge, as for taskers.
+  const hid = (s, d, p) => p + [...(s + d)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
+  out.posts = []; out.keydates = [];
+  for (const n of (raw && Array.isArray(raw.posts) ? raw.posts : [])) {
+    const text = str(n && n.text).slice(0, 300); if (!text) continue;
+    const no = { text, date: dateOk(str(n.date)) ? str(n.date) : today() };
+    no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : hid(text, no.date, 'p');
+    if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('an announcement’s link cannot be opened and was set aside'); }
+    out.posts.push(no);
+  }
+  for (const n of (raw && Array.isArray(raw.keydates) ? raw.keydates : [])) {
+    const title = str(n && n.title).slice(0, 200); if (!title) continue;
+    if (!dateOk(str(n.date))) { fixed.push('the key date “' + title.slice(0, 60) + '” has no proper date and was left out'); continue; }
+    const kd = { title, date: str(n.date) };
+    kd.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : hid(title, kd.date, 'k');
+    out.keydates.push(kd);
+  }
   // the office glossary: a term, what it means, and optionally where to read more
   const terms = new Set();
   for (const g of (raw && Array.isArray(raw.glossary) ? raw.glossary : [])) {
@@ -1616,7 +1695,7 @@ function normCatalog(raw) {
     tids.add(id); out.tools.push({ id, url });
   }
   // Recently deleted (90 days) and the change log: everyone's, carried in the file
-  out.trash = (raw && Array.isArray(raw.trash) ? raw.trash : []).filter(x => x && typeof x === 'object' && ['link', 'section', 'term', 'notice'].includes(x.kind) && x.rec && typeof x.rec === 'object' && str(x.id) && !isNaN(Date.parse(str(x.t))))
+  out.trash = (raw && Array.isArray(raw.trash) ? raw.trash : []).filter(x => x && typeof x === 'object' && ['link', 'section', 'term', 'notice', 'post', 'keydate'].includes(x.kind) && x.rec && typeof x.rec === 'object' && str(x.id) && !isNaN(Date.parse(str(x.t))))
     .map(x => ({ id: str(x.id).slice(0, 60), t: str(x.t), who: str(x.who).slice(0, 60) || 'someone', kind: x.kind, rec: x.rec, ...(Array.isArray(x.links) ? { links: x.links } : {}) })).slice(-200);
   out.log = (raw && Array.isArray(raw.log) ? raw.log : []).filter(e => e && !isNaN(Date.parse(str(e.t))) && str(e.what))
     .map(e => ({ t: str(e.t), who: str(e.who).slice(0, 60) || 'someone', what: str(e.what).slice(0, 200) })).slice(-500);
@@ -1918,16 +1997,19 @@ function sectionTab(id) {
 }
 
 // the action tracker (Brad, 21 Dec 2026: "Turn What's New into my action tracker ... a due date and a title ... dates are
-// auto sorted") and what's coming up (any dated link in the next 30 days, soonest first). Taskers are listed soonest
+// auto sorted"), with Announcements and Key dates beside it (v1.14, in place of Coming up). Taskers are listed soonest
 // due first, whatever order they were added in; one past its date says Overdue, in its colour AND its word.
 // Ticked done, a tasker drops below the open ones, struck through, until someone clears it (it then goes to Recently
 // deleted, like any delete).
 const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => (!!a.done - !!b.done) || a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
 function newsHtml() {
-  const now = today(), soon = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-  const tasks = taskers();
-  const due = citems().filter(c => c.date && c.date >= now && c.date <= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
-  if (!tasks.length && !due.length && !editing()) return '';
+  const now = today(), tasks = taskers();
+  // beside it, announcements (newest first) and key dates (soonest first, from today); while editing, all of them,
+  // a key date already passed included, so it can be changed or deleted
+  const ed = editing();
+  const posts = (CATALOG.posts || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, ed ? 999 : 5);
+  const kds = (CATALOG.keydates || []).filter(k => ed || k.date >= now).sort((a, b) => a.date.localeCompare(b.date)).slice(0, ed ? 999 : 6);
+  if (!tasks.length && !posts.length && !kds.length && !ed) return '';
   const trow = n => {
     const late = !n.done && n.date < now, td = !n.done && n.date === now;
     return '<li class="task' + (n.done ? ' done' : late ? ' late' : td ? ' today' : '') + '">'
@@ -1936,11 +2018,13 @@ function newsHtml() {
       + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>')
       + (n.done ? '<small class="flag">Done</small>' : late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
   };
-  const drow = c => '<li><span class="ldate up">' + esc(c.date === now ? 'Today' : dateTxt(c.date)) + '</span>' + (hrefOf(c) ? aOpen(c, ckey(c), '', esc(c.name)) : '<span>' + esc(c.name) + '</span>')
-    + '<small>' + esc((catOf(c) || {}).name || '') + '</small></li>';
+  const days = d => { const a = new Date(now + 'T12:00:00'), b = new Date(d + 'T12:00:00'), n = Math.round((b - a) / 864e5); return n < 0 ? 'Passed' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; };
+  const prow = n => '<li class="post"><span class="ldate">' + esc(dateTxt(n.date)) + '</span>' + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>') + HOOK('listActs', 'post', n) + '</li>';
+  const krow = k => '<li class="kd' + (k.date < now ? ' past' : k.date === now ? ' today' : '') + '"><span class="ldate up">' + esc(dateTxt(k.date)) + '</span><span class="ttl">' + esc(k.title) + '</span><small class="kin">' + days(k.date) + '</small>' + HOOK('listActs', 'keydate', k) + '</li>';
   return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.filter(n => !n.done).length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
-    + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (editing() ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
-    + '<section class="ncard"><h2>Coming up<small>next 30 days</small></h2>' + (due.length ? '<ul>' + due.map(drow).join('') + '</ul>' : '<p class="sempty">Nothing dated in the next 30 days.</p>') + '</section></div>';
+    + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (ed ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
+    + '<div class="nside"><section class="ncard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
+    + '<section class="ncard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? '<ul>' + kds.map(krow).join('') + '</ul>' : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
 }
 function glossHtml(list) {
   const sorted = list.slice().sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: 'base' }));

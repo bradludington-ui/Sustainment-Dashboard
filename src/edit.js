@@ -21,7 +21,7 @@ const ED = { on: false, fileSig: '', teamSig: '', dirty: false, undo: null, base
 const IS_MAINT = () => typeof openSettings === 'function';
 // every part of a catalog that is written to a file. sigOf leaves out the stamp and version Save writes, so saving one
 // copy never makes another read as changed.
-const catOut = cat => ({ meta: cat.meta || {}, categories: cat.categories, items: cat.items, notices: cat.notices || [], glossary: cat.glossary || [], tools: cat.tools || [], trash: cat.trash || [], log: cat.log || [] });
+const catOut = cat => ({ meta: cat.meta || {}, categories: cat.categories, items: cat.items, notices: cat.notices || [], posts: cat.posts || [], keydates: cat.keydates || [], glossary: cat.glossary || [], tools: cat.tools || [], trash: cat.trash || [], log: cat.log || [] });
 const sigOf = cat => { const o = catOut(cat), m = { ...o.meta }; delete m.updated; delete m.version; const j = JSON.stringify({ ...o, meta: m }); let h = 5381; for (let i = 0; i < j.length; i++) h = ((h * 33) ^ j.charCodeAt(i)) >>> 0; return j.length + '.' + h.toString(36); };
 const plainOf = cat => JSON.parse(JSON.stringify(catOut(cat)));
 const plainCat = () => plainOf(CATALOG);
@@ -81,6 +81,8 @@ function merge3(B, M, T) {
   out.items = merge3list(B.items, M.items, T.items, c => ckey(c), c => 'link “' + c.name + '”', conflicts);
   out.glossary = merge3list(B.glossary, M.glossary, T.glossary, g => g.term.toLowerCase(), g => 'term “' + g.term + '”', conflicts);
   out.notices = merge3list(B.notices, M.notices, T.notices, n => n.id, n => 'tasker “' + n.text.slice(0, 40) + '”', conflicts);
+  out.posts = merge3list(B.posts, M.posts, T.posts, n => n.id, n => 'announcement “' + n.text.slice(0, 40) + '”', conflicts);
+  out.keydates = merge3list(B.keydates, M.keydates, T.keydates, n => n.id, n => 'key date “' + n.title.slice(0, 40) + '”', conflicts);
   out.tools = merge3list(B.tools, M.tools, T.tools, x => x.id, x => 'the link to ' + toolName(x.id), conflicts);
   out.trash = merge3list(B.trash, M.trash, T.trash, x => x.id, () => 'a deleted item', []);
   for (const f of new Set(Object.keys(M.meta || {}).concat(Object.keys(T.meta || {})))) {
@@ -106,6 +108,8 @@ function describe(B, M) {
   run(B.items, M.items, c => ckey(c), 'link', c => c.name);
   run(B.glossary, M.glossary, g => g.term.toLowerCase(), 'term', g => g.term);
   run(B.notices, M.notices, n => n.id, 'tasker', n => n.text.slice(0, 50));
+  run(B.posts, M.posts, n => n.id, 'announcement', n => n.text.slice(0, 50));
+  run(B.keydates, M.keydates, n => n.id, 'key date', n => n.title.slice(0, 50));
   run(B.tools, M.tools, x => x.id, 'the link to', x => toolName(x.id));
   const mb = { ...B.meta }, mm = { ...M.meta }; for (const o of [mb, mm]) { delete o.updated; delete o.version; }
   if (!same(mb, mm)) out.push('changed the office settings');
@@ -293,8 +297,8 @@ function trashPut(kind, rec, extra) {
 }
 function trashList() {
   const T = (CATALOG.trash || []).slice().reverse();
-  const nm = x => x.kind === 'link' ? x.rec.name : x.kind === 'section' ? x.rec.name + (x.links && x.links.length ? ' (and its ' + x.links.length + ' links)' : '') : x.kind === 'term' ? x.rec.term : x.rec.text;
-  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Tasker' };
+  const nm = x => x.kind === 'link' ? x.rec.name : x.kind === 'section' ? x.rec.name + (x.links && x.links.length ? ' (and its ' + x.links.length + ' links)' : '') : x.kind === 'term' ? x.rec.term : x.kind === 'keydate' ? x.rec.title : x.rec.text;
+  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Tasker', post: 'Announcement', keydate: 'Key date' };
   dlg('<header><h2 id="sdlgT">Recently deleted</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<p class="eh">Everything deleted in the last 90 days. Restore puts it back (save afterwards).</p>'
     + (T.length ? '<ul class="llist boxed">' + T.map(x => '<li class="lrow"><span class="lmain"><span class="cname nolink">' + esc(nm(x)) + '</span><small>' + esc(noun[x.kind] || x.kind) + ' · deleted by ' + esc(x.who) + ', ' + esc(new Date(x.t).toLocaleString()) + '</small></span>'
@@ -309,6 +313,7 @@ function restoreTrash(id) {
   if (x.kind === 'section') { if (!cats().some(k => k.id === x.rec.id)) CATALOG.categories.push(x.rec); (x.links || []).forEach(putLink); }
   if (x.kind === 'term' && !glossary().some(g => g.term.toLowerCase() === x.rec.term.toLowerCase())) CATALOG.glossary.push(x.rec);
   if (x.kind === 'notice') CATALOG.notices.push(x.rec);
+  if (x.kind === 'post' || x.kind === 'keydate') { const L = SIDE[x.kind].list; CATALOG[L] = (CATALOG[L] || []).concat([x.rec]); }
   CATALOG.trash.splice(i, 1);
   edKeep(); trashList(); toast('Restored (not saved yet)');
 }
@@ -509,7 +514,7 @@ async function importFile(f) {
   IMP = { cat, name: f.name, team: !t.includes(FA) };
   const M = cat.meta, saved = M.updated ? new Date(M.updated) : null;
   const n = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
-  const sum = c => n(c.items.length, 'link') + ', ' + n(c.categories.length, 'section') + ', ' + n(c.glossary.length, 'glossary term') + ', ' + n(c.notices.length, 'tasker');
+  const sum = c => n(c.items.length, 'link') + ', ' + n(c.categories.length, 'section') + ', ' + n(c.glossary.length, 'glossary term') + ', ' + n(c.notices.length, 'tasker') + ', ' + n((c.posts || []).length, 'announcement') + ', ' + n((c.keydates || []).length, 'key date');
   const merge = importMerge(cat, true);
   dlg('<header><h2 id="sdlgT">' + (IS_MAINT() ? 'Import from your last version' : 'Import from another copy') + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<table class="imptab"><tr><th>File</th><td>' + esc(f.name) + (IMP.team ? ' <span class="eh">(a team copy)</span>' : '') + '</td></tr>'
@@ -531,9 +536,11 @@ function importMerge(cat, dry) {
   const links = cat.items.filter(c => !has(CATALOG.items, 'name', c.name));
   const terms = cat.glossary.filter(g => !has(CATALOG.glossary || [], 'term', g.term));
   const news = cat.notices.filter(x => !has(CATALOG.notices || [], 'text', x.text));
+  const posts = (cat.posts || []).filter(x => !has(CATALOG.posts || [], 'text', x.text));
+  const kds = (cat.keydates || []).filter(x => !(CATALOG.keydates || []).some(k => k.title.toLowerCase() === x.title.toLowerCase() && k.date === x.date));
   const n = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
   const tset0 = new Set((CATALOG.tools || []).map(x => x.id)), tn = (cat.tools || []).filter(x => !tset0.has(x.id)).length;
-  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'tasker'), n(tn, 'tool link')].join(', ');
+  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'tasker'), n(posts.length, 'announcement'), n(kds.length, 'key date'), n(tn, 'tool link')].join(', ');
   const ids = new Set(cats().map(k => k.id));
   for (const k of secs) { const nk = { ...k }; if (ids.has(nk.id)) nk.id = slugId(nk.name, ids); ids.add(nk.id); CATALOG.categories.push(nk); }
   // a link keeps its section by the section's NAME, which is what both copies agree on
@@ -547,12 +554,14 @@ function importMerge(cat, dry) {
   }
   CATALOG.glossary = (CATALOG.glossary || []).concat(terms);
   CATALOG.notices = (CATALOG.notices || []).concat(news);
+  CATALOG.posts = (CATALOG.posts || []).concat(posts);
+  CATALOG.keydates = (CATALOG.keydates || []).concat(kds);
   if (!CATALOG.meta.contact && cat.meta.contact) CATALOG.meta.contact = cat.meta.contact;
   if (!CATALOG.meta.office && cat.meta.office) CATALOG.meta.office = cat.meta.office;
   // a tool link this copy has not set comes across from the other
   const tset = new Set((CATALOG.tools || []).map(x => x.id)), tnew = (cat.tools || []).filter(x => !tset.has(x.id));
   CATALOG.tools = (CATALOG.tools || []).concat(tnew);
-  return links.length + secs.length + terms.length + news.length + tnew.length;
+  return links.length + secs.length + terms.length + news.length + posts.length + kds.length + tnew.length;
 }
 function importReplace() {
   const c = IMP.cat, keepVer = CATALOG.meta.version;
@@ -564,7 +573,9 @@ function importReplace() {
   const seen = new Set(), log = [];
   for (const e of (CATALOG.log || []).concat(c.log || [])) { const k = e.t + '|' + e.who + '|' + e.what; if (!seen.has(k)) { seen.add(k); log.push(e); } }
   const ids = new Set(), trash = (CATALOG.trash || []).concat(c.trash || [], gone).filter(x => !ids.has(x.id) && ids.add(x.id));
-  CATALOG = { meta: { ...c.meta }, categories: c.categories, items: c.items, notices: c.notices, glossary: c.glossary, tools: c.tools, fixed: c.fixed,
+  CATALOG = { meta: { ...c.meta }, categories: c.categories, items: c.items, notices: c.notices,
+    // a file from before v1.14 has no announcements or key dates: this page's are kept rather than emptied
+    posts: (c.posts || []).length ? c.posts : (CATALOG.posts || []), keydates: (c.keydates || []).length ? c.keydates : (CATALOG.keydates || []), glossary: c.glossary, tools: c.tools, fixed: c.fixed,
     trash, log: log.sort((a, x) => a.t.localeCompare(x.t)).slice(-LOG_MAX) };
   if (gone.length) setTimeout(() => toast(gone.length + ' link(s) the imported file did not have are in Recently deleted'), 2300);
   // what this page's file says it is stays as it is until it is saved: the version and stamp belong to the file written
@@ -646,6 +657,10 @@ const MAINT_HOOKS = {
         case 'saveNews': saveNews(b.dataset.k); break;
         case 'delNews': delNews(b.dataset.k); break;
         case 'doneNews': doneNews(k); break;
+        case 'sideAdd': sideForm(b.dataset.kind, ''); break;
+        case 'sideEdit': sideForm(b.dataset.kind, k); break;
+        case 'sideSave': sideSave(b.dataset.kind, k); break;
+        case 'sideDel': sideDel(b.dataset.kind, k); break;
         case 'clearDone': clearDone(); break;
         case 'addTerm': termForm(''); break;
         case 'editTerm': termForm(b.dataset.t); break;
@@ -711,6 +726,9 @@ const MAINT_HOOKS = {
   },
   catalogFoot: () => '<div class="addsec"><button type="button" class="btn" data-e="addSection">+ Add a section</button></div>',
   newsActs: () => ED.on ? ' <span class="nacts">' + ((CATALOG.notices || []).some(n => n.done) ? '<button type="button" class="btn sm" data-e="clearDone">Clear done</button>' : '') + '<button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
+  listAdd: kind => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="sideAdd" data-kind="' + kind + '">+ ' + SIDE[kind].add + '</button></span>' : '',
+  listActs: (kind, n) => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="sideEdit" data-kind="' + kind + '" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(SIDE[kind].name(n)) + '">' + UI.edit + '</button>'
+    + '<button type="button" class="lic ed danger" data-e="sideDel" data-kind="' + kind + '" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(SIDE[kind].name(n)) + '">' + UI.trash + '</button></span>' : '',
   taskActs: n => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="editNews" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(n.text) + '">' + UI.edit + '</button>'
     + '<button type="button" class="lic ed danger" data-e="delNews" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(n.text) + '">' + UI.trash + '</button></span>' : '',
   glossFoot: () => ED.on ? '<div class="addsec top"><button type="button" class="btn" data-e="addTerm">+ Add a term</button></div>' : '',
@@ -853,6 +871,37 @@ function pasteCheck(apply) {
   }
   dlgClose(); edKeep();
   toast('Added ' + adds.length + ', updated ' + upd.length + ' (not saved yet)');
+}
+
+// ---- announcements and key dates (v1.14): the two cards beside the action tracker, edited the same way
+const SIDE = {
+  post:    { list: 'posts',    noun: 'announcement', add: 'Announcement', name: n => n.text,  text: 'text',  label: 'Announcement', dateLabel: 'Posted', dateHint: 'Newest shows first.', link: true },
+  keydate: { list: 'keydates', noun: 'key date',     add: 'Key date',     name: n => n.title, text: 'title', label: 'What',         dateLabel: 'Date',   dateHint: 'Shown from today on, soonest first; it drops off after the day.' },
+};
+function sideForm(kind, k) {
+  const D = SIDE[kind], L = CATALOG[D.list] || [], i = k ? L.findIndex(x => x.id === k) : -1, n = i >= 0 ? L[i] : { date: kind === 'post' ? today() : '' };
+  dlg('<header><h2 id="sdlgT">' + (i >= 0 ? 'Change ' : 'Add ') + (kind === 'post' ? 'an ' : 'a ') + D.noun + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
+    + field('sText', D.label, '<input id="sText" type="text" maxlength="' + (kind === 'post' ? 300 : 200) + '" value="' + esc(n[D.text] || '') + '" autocomplete="off" placeholder="' + (kind === 'post' ? 'Year-end closeout guidance is out' : 'End of Q2 (FY27)') + '">')
+    + field('sDate', D.dateLabel, '<input id="sDate" type="date" value="' + esc(n.date || '') + '">', D.dateHint)
+    + (D.link ? field('sUrl', 'Link', '<input id="sUrl" type="text" inputmode="url" spellcheck="false" maxlength="2000" placeholder="https://… (optional)" value="' + esc(n.url || '') + '" autocomplete="off">') : '')
+    + '<p class="eerr" id="eErr" role="alert"></p></div><footer><span class="sp"></span><button type="button" class="btn" data-e="close">Cancel</button>'
+    + '<button type="button" class="btn pri" data-e="sideSave" data-kind="' + kind + '" data-k="' + esc(i >= 0 ? k : '') + '">' + (i >= 0 ? 'Save changes' : 'Add ' + D.noun) + '</button></footer>', '#sText');
+}
+function sideSave(kind, k) {
+  const D = SIDE[kind], v = id => (document.getElementById(id) || { value: '' }).value.trim(), err = document.getElementById('eErr');
+  const L = CATALOG[D.list] = CATALOG[D.list] || [], i = k ? L.findIndex(x => x.id === k) : -1;
+  const n = { [D.text]: v('sText'), date: v('sDate') };
+  if (!n[D.text]) { err.textContent = kind === 'post' ? 'Write the announcement.' : 'Say what the date is.'; return; }
+  if (!dateOk(n.date)) { err.textContent = 'Pick the date from the calendar.'; return; }
+  if (D.link && v('sUrl')) { if (!linkOk(v('sUrl'))) { err.textContent = 'That link cannot be opened. Use ' + LINK_HELP + '.'; return; } n.url = v('sUrl'); }
+  n.id = i >= 0 ? L[i].id : kind[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  if (i >= 0) L[i] = n; else L.push(n);
+  dlgClose(); edKeep(); toast(D.add + ' ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
+}
+function sideDel(kind, k) {
+  const D = SIDE[kind], L = CATALOG[D.list] || [], i = L.findIndex(x => x.id === k), n = L[i];
+  if (!n || !confirm('Delete the ' + D.noun + ' “' + D.name(n).slice(0, 80) + '”? It goes to Recently deleted.')) return;
+  trashPut(kind, n); L.splice(i, 1); edKeep();
 }
 
 // ---- the action tracker: a tasker is a title and a due date, nothing else (Brad, 21 Dec 2026). It is stored as the

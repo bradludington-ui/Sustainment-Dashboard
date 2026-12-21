@@ -68,6 +68,11 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   The done box (`doneNews`, every copy, no Edit links needed; it asks the name once for the log) stores `done` (the day
   ticked) and drops the tasker below the open ones, struck through; Clear done sends them to Recently deleted. An older
   file's `until` and `url` are kept but not offered.
+- **Announcements and Key dates sit beside the tracker (v1.14, Brad, 21 Dec 2026, in place of Coming up).** Two catalog
+  parts, `posts` ({id, text, date posted, url?}, newest first, five shown) and `keydates` ({id, title, date}, from today
+  on, soonest first, "in N days"; a passed one shows only while editing). Both go through `normCatalog`, `catOut`,
+  `merge3`, `describe`, Recently deleted and Import, edited by one form (`SIDE`, `sideForm`/`sideSave`/`sideDel` in
+  edit.js). Import Replace from a file older than v1.14 keeps this page's, rather than emptying them.
 - **One tool is a panel, two or more a row (v1.12).** With one tool in `tools.js` it is `toolFeature()` at the top of
   Everything: its logo large on the hero's navy, what it is, and Open / Copy link; there is no Tools tab. Adding a
   second tool brings back the Tools row and tab (`toolsTabOn()`), with no other change.

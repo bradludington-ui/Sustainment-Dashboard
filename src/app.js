@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.13';
+const VERSION = 'v1.14';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -149,6 +149,24 @@ function normCatalog(raw) {
     if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('a tasker’s link cannot be opened and was set aside'); }
     out.notices.push(no);
   }
+  // announcements (office news: text, the day posted, an optional link) and key dates (a title and a day: quarter ends,
+  // CR end, closeout cut-offs), v1.14 (Brad, 21 Dec 2026, in place of Coming up). Ids for the merge, as for taskers.
+  const hid = (s, d, p) => p + [...(s + d)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
+  out.posts = []; out.keydates = [];
+  for (const n of (raw && Array.isArray(raw.posts) ? raw.posts : [])) {
+    const text = str(n && n.text).slice(0, 300); if (!text) continue;
+    const no = { text, date: dateOk(str(n.date)) ? str(n.date) : today() };
+    no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : hid(text, no.date, 'p');
+    if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('an announcement’s link cannot be opened and was set aside'); }
+    out.posts.push(no);
+  }
+  for (const n of (raw && Array.isArray(raw.keydates) ? raw.keydates : [])) {
+    const title = str(n && n.title).slice(0, 200); if (!title) continue;
+    if (!dateOk(str(n.date))) { fixed.push('the key date “' + title.slice(0, 60) + '” has no proper date and was left out'); continue; }
+    const kd = { title, date: str(n.date) };
+    kd.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : hid(title, kd.date, 'k');
+    out.keydates.push(kd);
+  }
   // the office glossary: a term, what it means, and optionally where to read more
   const terms = new Set();
   for (const g of (raw && Array.isArray(raw.glossary) ? raw.glossary : [])) {
@@ -172,7 +190,7 @@ function normCatalog(raw) {
     tids.add(id); out.tools.push({ id, url });
   }
   // Recently deleted (90 days) and the change log: everyone's, carried in the file
-  out.trash = (raw && Array.isArray(raw.trash) ? raw.trash : []).filter(x => x && typeof x === 'object' && ['link', 'section', 'term', 'notice'].includes(x.kind) && x.rec && typeof x.rec === 'object' && str(x.id) && !isNaN(Date.parse(str(x.t))))
+  out.trash = (raw && Array.isArray(raw.trash) ? raw.trash : []).filter(x => x && typeof x === 'object' && ['link', 'section', 'term', 'notice', 'post', 'keydate'].includes(x.kind) && x.rec && typeof x.rec === 'object' && str(x.id) && !isNaN(Date.parse(str(x.t))))
     .map(x => ({ id: str(x.id).slice(0, 60), t: str(x.t), who: str(x.who).slice(0, 60) || 'someone', kind: x.kind, rec: x.rec, ...(Array.isArray(x.links) ? { links: x.links } : {}) })).slice(-200);
   out.log = (raw && Array.isArray(raw.log) ? raw.log : []).filter(e => e && !isNaN(Date.parse(str(e.t))) && str(e.what))
     .map(e => ({ t: str(e.t), who: str(e.who).slice(0, 60) || 'someone', what: str(e.what).slice(0, 200) })).slice(-500);
@@ -474,16 +492,19 @@ function sectionTab(id) {
 }
 
 // the action tracker (Brad, 21 Dec 2026: "Turn What's New into my action tracker ... a due date and a title ... dates are
-// auto sorted") and what's coming up (any dated link in the next 30 days, soonest first). Taskers are listed soonest
+// auto sorted"), with Announcements and Key dates beside it (v1.14, in place of Coming up). Taskers are listed soonest
 // due first, whatever order they were added in; one past its date says Overdue, in its colour AND its word.
 // Ticked done, a tasker drops below the open ones, struck through, until someone clears it (it then goes to Recently
 // deleted, like any delete).
 const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => (!!a.done - !!b.done) || a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
 function newsHtml() {
-  const now = today(), soon = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-  const tasks = taskers();
-  const due = citems().filter(c => c.date && c.date >= now && c.date <= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
-  if (!tasks.length && !due.length && !editing()) return '';
+  const now = today(), tasks = taskers();
+  // beside it, announcements (newest first) and key dates (soonest first, from today); while editing, all of them,
+  // a key date already passed included, so it can be changed or deleted
+  const ed = editing();
+  const posts = (CATALOG.posts || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, ed ? 999 : 5);
+  const kds = (CATALOG.keydates || []).filter(k => ed || k.date >= now).sort((a, b) => a.date.localeCompare(b.date)).slice(0, ed ? 999 : 6);
+  if (!tasks.length && !posts.length && !kds.length && !ed) return '';
   const trow = n => {
     const late = !n.done && n.date < now, td = !n.done && n.date === now;
     return '<li class="task' + (n.done ? ' done' : late ? ' late' : td ? ' today' : '') + '">'
@@ -492,11 +513,13 @@ function newsHtml() {
       + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>')
       + (n.done ? '<small class="flag">Done</small>' : late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
   };
-  const drow = c => '<li><span class="ldate up">' + esc(c.date === now ? 'Today' : dateTxt(c.date)) + '</span>' + (hrefOf(c) ? aOpen(c, ckey(c), '', esc(c.name)) : '<span>' + esc(c.name) + '</span>')
-    + '<small>' + esc((catOf(c) || {}).name || '') + '</small></li>';
+  const days = d => { const a = new Date(now + 'T12:00:00'), b = new Date(d + 'T12:00:00'), n = Math.round((b - a) / 864e5); return n < 0 ? 'Passed' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; };
+  const prow = n => '<li class="post"><span class="ldate">' + esc(dateTxt(n.date)) + '</span>' + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>') + HOOK('listActs', 'post', n) + '</li>';
+  const krow = k => '<li class="kd' + (k.date < now ? ' past' : k.date === now ? ' today' : '') + '"><span class="ldate up">' + esc(dateTxt(k.date)) + '</span><span class="ttl">' + esc(k.title) + '</span><small class="kin">' + days(k.date) + '</small>' + HOOK('listActs', 'keydate', k) + '</li>';
   return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.filter(n => !n.done).length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
-    + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (editing() ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
-    + '<section class="ncard"><h2>Coming up<small>next 30 days</small></h2>' + (due.length ? '<ul>' + due.map(drow).join('') + '</ul>' : '<p class="sempty">Nothing dated in the next 30 days.</p>') + '</section></div>';
+    + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (ed ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
+    + '<div class="nside"><section class="ncard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
+    + '<section class="ncard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? '<ul>' + kds.map(krow).join('') + '</ul>' : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
 }
 function glossHtml(list) {
   const sorted = list.slice().sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: 'base' }));

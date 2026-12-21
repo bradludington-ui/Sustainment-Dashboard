@@ -49,6 +49,18 @@ const CATALOG = {
   // the action tracker: a title (text) and a due date (date) each (added in the page: Edit links › + Tasker)
   notices: [],
 
+  // announcements: office news, newest first (Edit links › + Announcement)
+  posts: [],
+
+  // key dates: shown from today on, soonest first (Edit links › + Key date). FY27 quarter ends to start; add CR end
+  // dates and closeout cut-offs as they are set.
+  keydates: [
+    { title: 'End of Q1 FY27', date: '2026-12-31' },
+    { title: 'End of Q2 FY27', date: '2027-03-31' },
+    { title: 'End of Q3 FY27', date: '2027-06-30' },
+    { title: 'End of FY27',    date: '2027-09-30' },
+  ],
+
   // the office glossary: a starting set, worded plainly. Check them against how the office uses each term; change,
   // add and delete them in the page (Edit catalog, on the Glossary tab).
   glossary: [
