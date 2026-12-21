@@ -631,7 +631,7 @@ function boot() {
     + '<div class="tr"><span id="editSlot"></span><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
     + (HAS_MAINT ? '<button type="button" class="gear" id="gear" aria-haspopup="dialog" title="Settings: latest versions">' + UI.gear + '<span>Settings</span></button>' : '') + '</div></header>'
     + '<div class="maint" id="maintBar"></div>'
-    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small>Readiness starts here</h2>'
+    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
     + '<div class="sbox" role="search">' + UI.search + '<label class="vh" for="q">Search the tools and the catalog</label>'
     + '<input id="q" type="search" placeholder="Search tools, trackers, forms and websites" autocomplete="off"><kbd>/</kbd></div></div>'
     + '<nav id="heroTabs" aria-label="Show"></nav></div>'

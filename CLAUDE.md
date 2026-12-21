@@ -76,7 +76,7 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   `merge3`, `describe`, Recently deleted and Import, edited by one form (`SIDE`, `sideForm`/`sideSave`/`sideDel` in
   edit.js). Import Replace from a file older than v1.14 keeps this page's, rather than emptying them.
 - **The welcome band is slim (v1.17, Brad, 21 Dec 2026: "Readiness starts here", and the F-35 "as a silhouette in the
-  background").** Small "Sustainment Finance" over the motto, the search beside them, the tabs below; Links updated sits in the
+  background").** Small "Sustainment Finance" over the motto (v1.18: "Readiness Starts Here", bold over a gold bar, `.motto`), the search beside them, the tabs below; Links updated sits in the
   small label. The jet is Brad's own photo, cut out (clouds and smoke trail removed) and stored as a ~19 KB WebP `data:` address
   in `.hero2::after` (style.css), faded in from the left at 55%; the CSP's `img-src data:` allows it. Hidden at phone width.
 - **Edit links and the save messages are in the top bar (v1.18, Brad, 21 Dec 2026).** The edit toggle (`data-e="toggle"`,

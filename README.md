@@ -1,6 +1,6 @@
 # Sustainment Dashboard
 
-The entry point for every sustainment tool and the office's most-used files, websites and forms: a slim welcome band (Sustainment Finance, "Readiness starts here", an F-35 behind) with one
+The entry point for every sustainment tool and the office's most-used files, websites and forms: a slim welcome band (Sustainment Finance, "Readiness Starts Here", an F-35 behind) with one
 search box and tabs (Everything, Files, Websites, Forms, Air Force, Navy), your pinned links as tiles, APEX as a slim
 tile, and the catalog as colour-headed section cards. It wears the same Harbor colours, navy menu and ring-and-satellite marks as ORBIT and APEX.
 

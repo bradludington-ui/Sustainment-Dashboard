@@ -163,6 +163,7 @@ header.top .tr{margin-left:auto;display:flex;align-items:center;gap:8px}
 .hero2 > *{position:relative;z-index:1}
 .hrow{display:flex;align-items:center;gap:24px}
 .hero2 h2{margin:0;font-size:21px;line-height:1.2;color:#fff;white-space:nowrap}
+.hero2 .motto{display:inline-block;font-size:24px;font-weight:800;padding-bottom:3px;border-bottom:3px solid #f2c46d}   /* v1.18: Brad's S5 */
 .hero2 h2 small{display:block;margin-bottom:2px;font-size:12.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#a9c3dc}
 .sbox{position:relative;flex:1;max-width:600px;margin:0}
 .sbox svg{position:absolute;left:18px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--smut);pointer-events:none}
@@ -262,6 +263,7 @@ a.cname:hover{text-decoration:underline}
   .hrow{flex-direction:column;align-items:stretch;gap:10px}
   .sbox{max-width:none}
   .hero2 h2{font-size:19px;white-space:normal}
+  .hero2 .motto{font-size:21px}
   main{padding:6px 10px 30px}
   .fav{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   .gear span{display:none}
