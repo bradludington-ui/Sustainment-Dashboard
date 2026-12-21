@@ -73,9 +73,9 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   on, soonest first, "in N days"; a passed one shows only while editing). Both go through `normCatalog`, `catOut`,
   `merge3`, `describe`, Recently deleted and Import, edited by one form (`SIDE`, `sideForm`/`sideSave`/`sideDel` in
   edit.js). Import Replace from a file older than v1.14 keeps this page's, rather than emptying them.
-- **One tool is a panel, two or more a row (v1.12).** With one tool in `tools.js` it is `toolFeature()` at the top of
-  Everything: its logo large on the hero's navy, what it is, and Open / Copy link; there is no Tools tab. Adding a
-  second tool brings back the Tools row and tab (`toolsTabOn()`), with no other change.
+- **Tools are slim tiles after the pins (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link").** v1.12's
+  feature panel (`toolFeature`) is gone; every tool, one or many, is a `toolTile` in the Tools row. The Tools tab still
+  shows only with two or more (`toolsTabOn()`).
 - **The layout is D** (Brad, 22 Nov 2026, from four mock-ups): a welcome band with the search and the tabs at its foot,
   pinned tiles, a slim tools row, then the catalog as section cards in columns. Tabs are buttons with `aria-pressed`,
   never ARIA tabs. `KIND` in app.js maps Files, Websites and Forms to link types; a section with `tab: true` is a tab.
