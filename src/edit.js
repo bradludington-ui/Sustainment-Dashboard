@@ -661,7 +661,8 @@ const MAINT_HOOKS = {
         case 'sideEdit': sideForm(b.dataset.kind, k); break;
         case 'sideSave': sideSave(b.dataset.kind, k); break;
         case 'sideDel': sideDel(b.dataset.kind, k); break;
-        case 'clearDone': clearDone(); break;
+        case 'allDone': allDone(); break;
+        case 'allDoneQ': break;
         case 'addTerm': termForm(''); break;
         case 'editTerm': termForm(b.dataset.t); break;
         case 'saveTerm': saveTerm(b.dataset.t); break;
@@ -725,7 +726,7 @@ const MAINT_HOOKS = {
       + '<button type="button" class="shb" data-e="mv" data-s="' + esc(g.id) + '" data-d="1" title="Move later" aria-label="Move ' + esc(g.name) + ' later"' + (i < cats().length - 1 ? '' : ' disabled') + '>▶</button></span>';
   },
   catalogFoot: () => '<div class="addsec"><button type="button" class="btn" data-e="addSection">+ Add a section</button></div>',
-  newsActs: () => ED.on ? ' <span class="nacts">' + ((CATALOG.notices || []).some(n => n.done) ? '<button type="button" class="btn sm" data-e="clearDone">Clear done</button>' : '') + '<button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
+  newsActs: () => ED.on ? ' <span class="nacts">' + '<button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
   listAdd: kind => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="sideAdd" data-kind="' + kind + '">+ ' + SIDE[kind].add + '</button></span>' : '',
   listActs: (kind, n) => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="sideEdit" data-kind="' + kind + '" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(SIDE[kind].name(n)) + '">' + UI.edit + '</button>'
     + '<button type="button" class="lic ed danger" data-e="sideDel" data-kind="' + kind + '" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(SIDE[kind].name(n)) + '">' + UI.trash + '</button></span>' : '',
@@ -935,19 +936,29 @@ function doneNews(k) {
   const apply = () => {
     const i = noticeById(k); if (i < 0) { draw(); return; }
     const n = { ...CATALOG.notices[i] };
-    if (n.done) delete n.done; else n.done = today();
+    if (n.done) { delete n.done; delete n.doneT; delete n.doneBy; }
+    else { n.done = today(); n.doneT = new Date().toISOString(); if (who()) n.doneBy = who(); }
     CATALOG.notices[i] = n; edKeep();
-    toast((n.done ? 'Marked done' : 'Reopened') + ' — Save to keep it');
-    document.querySelector('[data-e="doneNews"][data-k="' + CSS.escape(k) + '"]')?.focus();
+    toast((n.done ? 'Completed' : 'Reopened') + ' — Save to keep it');
+    if (document.getElementById('sdlg')?.open && document.getElementById('doneQ')) allDone(document.getElementById('doneQ').value);
+    else document.querySelector('[data-e="doneNews"][data-k="' + CSS.escape(k) + '"]')?.focus();
   };
   if (!IS_MAINT() && !who()) { askWho().then(ok => ok ? apply() : draw()); return; }
   apply();
 }
-function clearDone() {
-  const D = (CATALOG.notices || []).filter(n => n.done);
-  if (!D.length || !confirm('Clear ' + D.length + ' done tasker' + (D.length === 1 ? '' : 's') + '? They go to Recently deleted.')) return;
-  for (const n of D) trashPut('notice', n);
-  CATALOG.notices = CATALOG.notices.filter(n => !n.done); edKeep();
+// every tasker ever completed, the most recent first; a filter for a long history, and untick to reopen one
+function allDone(q) {
+  const D = completed();
+  dlg('<header><h2 id="sdlgT">All completed taskers</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
+    + (D.length ? field('doneQ', 'Find', '<input id="doneQ" type="search" autocomplete="off" placeholder="Type to filter" value="' + esc(q || '') + '">') + '<p class="eh" id="doneN" role="status"></p><p class="eh">The green date is the day it was completed.</p>'
+      + '<ul class="llist boxed donelist">' + D.map(n => doneRow(n, 'task done') + '</li>').join('') + '</ul>'
+      : '<p class="sempty">Nothing completed yet.</p>')
+    + '</div><footer><span class="sp"></span><button type="button" class="btn pri" data-e="close">Done</button></footer>', q ? '#doneQ' : 'button');
+  const inp = document.getElementById('doneQ'); if (!inp) return;
+  const run = () => { const w = inp.value.trim().toLowerCase(); let n = 0;
+    document.querySelectorAll('.donelist li').forEach(li => { const on = !w || li.textContent.toLowerCase().includes(w); li.hidden = !on; n += on; });
+    document.getElementById('doneN').textContent = n + ' of ' + D.length + ' completed'; };
+  inp.addEventListener('input', run); run();
 }
 function delNews(k) {
   const i = noticeById(k), n = CATALOG.notices[i]; if (!n || !confirm('Delete the tasker “' + n.text.slice(0, 80) + '”? It goes to Recently deleted.')) return;
