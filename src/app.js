@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.14';
+const VERSION = 'v1.15';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -340,25 +340,6 @@ function toolTile(t) {
     ? '<a class="ttile" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">' + inner + '</a>'
     : '<div class="ttile off" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" title="' + (t.status === 'live' ? 'This tool’s Teams link has not been set yet' : 'Not open yet') + '">' + inner + '</div>';
 }
-// the one tool, given the top of Everything (Brad, 4 Dec 2026: "just leave APEX ... a bigger logo ... good but
-// professional"). The whole panel is not one link, so the buttons stay buttons and the text can be read and copied.
-function toolFeature(t) {
-  const st = STATUS[t.status] || { label: t.status || 'Unknown', cls: 'st-planned' }, ok = linkOk(t.url), a = areaOf(t);
-  const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const feats = (t.features || []).slice(0, 4).map(f => '<li>' + tick + '<span>' + hl(f) + '</span></li>').join('');
-  const acts = ok
-    ? '<a class="btn pri big" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">Open ' + esc(t.name) + UI.open + '</a>'
-      + '<button type="button" class="btn ghost" data-copy="' + esc(t.id) + '">' + UI.copy + 'Copy link</button>'
-    : '<span class="btn big" aria-disabled="true" role="link">' + (t.status === 'live' ? 'Link not set' : 'Not open yet') + '</span>'
-      + '<span class="fnote">' + (t.status === 'live' ? 'Its link has not been set yet. Edit links › the pencil sets it.' : 'Not open yet.') + '</span>';
-  return '<section class="feature' + (ok ? '' : ' off') + '" aria-labelledby="ft-' + esc(t.id) + '">'
-    + '<div class="fmark">' + iconOf(t) + '</div>'
-    + '<div class="fbody"><p class="feyebrow">' + (a ? esc(a.name) : 'Tool') + '<span class="st ' + st.cls + '">' + esc(st.label) + '</span></p>'
-    + '<h2 id="ft-' + esc(t.id) + '">' + hl(t.name) + (t.full ? '<span class="ffull">' + hl(t.full) + '</span>' : '') + '</h2>'
-    + '<p class="ftag">' + hl(t.tagline) + '</p>'
-    + (feats ? '<ul class="fchk" aria-label="What is inside">' + feats + '</ul>' : '') + '</div>'
-    + '<div class="facts">' + acts + (editing() ? HOOK('toolActs', t) : '') + '</div></section>';
-}
 function toolsTab() {
   const chip = (v, l) => '<button type="button" class="chip" data-status="' + v + '" aria-pressed="' + (S.status === v) + '">' + esc(l) + '</button>';
   const vis = tools().filter(t => (S.status === 'all' || t.status === S.status) && matches(t, S.q)).sort(byStatus);
@@ -547,8 +528,9 @@ function mainHtml() {
   if (S.tab === 'gloss') return glossTab();
   // Everything
   const T = tools().slice().sort(byStatus);
-  const row = T.length > 1 ? '<h2 class="sh">Tools<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small></h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>' : '';
-  return (T.length === 1 ? toolFeature(T[0]) : '') + newsHtml() + recentHtml() + pinnedHtml() + row
+  // the tools as slim tiles after the pins, however many (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link")
+  const row = T.length ? '<h2 class="sh">Tools' + (toolsTabOn() ? '<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small>' : '') + '</h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>' : '';
+  return newsHtml() + recentHtml() + pinnedHtml() + row
     + '<h2 class="sh">Catalog<small>' + cats().length + ' sections · ' + citems().length + ' links</small></h2>'
     + (catalogCards(citems(), { cap: true }) || '<div class="empty">No links yet.</div>') + (editing() ? HOOK('catalogFoot') : '');
 }

@@ -91,7 +91,7 @@ ok((await q.$$eval('#main .lrow .cname', a => a.map(x => x.textContent))).includ
 await q.click('.tabs [data-tab="all"]'); await q.fill('#q', 'pay'); await q.press('#q', 'Enter');
 ok((await q.$$eval('#main .lrow .cname', a => a.map(x => x.textContent))).some(t => /myPay/.test(t)), 'search finds a link from Everything');
 await q.fill('#q', ''); await q.dispatchEvent('#q', 'input');
-ok(!(await q.$('.tabs [data-tab="tools"]')) && await q.$eval('#main .feature h2', e => /^APEX/.test(e.textContent)), 'one tool: no Tools tab, APEX is the panel at the top of Everything');
+ok(!(await q.$('.tabs [data-tab="tools"]')) && await q.$eval('#main .trow .ttile b', e => /^APEX/.test(e.textContent)) && !(await q.$('#main .feature')), 'one tool: no Tools tab and no banner; APEX is a slim tile in the Tools row');
 await q.fill('#q', 'apex'); await q.press('#q', 'Enter');
 ok((await q.$$eval('#main .ttile b', a => a.map(x => x.textContent))).some(t => /APEX/.test(t)), 'search finds a tool');
 await q.fill('#q', ''); await q.dispatchEvent('#q', 'input');
@@ -371,7 +371,7 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   // as a web address or a network path; it is kept in the file, merged like any link, and opens from the cards
   const E = await person('Eli Ford'); await E.goto('file://' + team0);
   ok(!(await E.$('[data-e="editTool"]')), 'tool links: no pencil until editing');
-  ok(await E.$eval('.feature.off', e => /APEX/.test(e.textContent) && /Link not set/.test(e.textContent)), 'tool links: a tool with no link shows as not set');
+  ok(await E.$eval('.ttile.off', e => /APEX/.test(e.textContent)), 'tool links: a tool with no link shows as not set');
   await E.click('[data-e="toggle"]');
   await E.click('[data-e="editTool"][data-k="apex"]');
   await E.fill('#tUrl', 'javascript:alert(1)'); await E.click('[data-e="saveTool"]');
@@ -379,7 +379,7 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await E.fill('#tUrl', '\\\\srv01\\Budget Share\\APEX.html');
   ok(await E.$eval('#tTry a', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: a network path is offered to try, as a file address');
   await E.click('[data-e="saveTool"]');
-  ok(await E.$eval('.feature a.btn.pri[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the APEX panel opens the network path');
+  ok(await E.$eval('a.ttile[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the APEX tile opens the network path');
   const fileE = await save(E, null, D + 'fileE.html'), ce = linksIn(fileE);
   ok(JSON.stringify(ce.tools) === JSON.stringify([{ id: 'apex', url: '\\\\srv01\\Budget Share\\APEX.html' }]), 'tool links: kept in the saved file, as typed', JSON.stringify(ce.tools));
   ok(ce.log.some(x => /Eli Ford: changed the link to APEX|added the link to “APEX”/.test(x.who + ': ' + x.what)), 'tool links: the change log says who set the APEX link');
@@ -390,7 +390,7 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   ok(tl.apex === '\\\\srv01\\Budget Share\\APEX.html' && cf.items.some(x => x.name === 'From F'), 'tool links: merge keeps E’s APEX and F’s link', JSON.stringify(tl));
   // the saved file opened fresh: the cards open what was typed
   const G = await person('Gus Hale'); await G.goto('file://' + D + 'fileF.html');
-  ok(await G.$eval('.feature a.btn.pri[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the saved file’s APEX panel opens the network path');
+  ok(await G.$eval('a.ttile[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the saved file’s APEX tile opens the network path');
   ok(!/github/i.test(readFileSync(D + 'fileF.html', 'utf8')), 'tool links: the team copy still says nothing of GitHub');
 }
 // a long section shows 12 on Everything and a Show all button; its tab and search show every link

@@ -340,31 +340,6 @@ ol.steps li{margin:0 0 8px}
 .smore:hover{background:var(--ssel)}
 .smore:focus-visible{outline-offset:-3px}
 
-/* the one tool, at the top of Everything: its logo large on the hero's navy, then what it is, then one clear way in */
-.feature{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;margin:20px 0 0;border-radius:var(--r);background:var(--card);
-  border:1px solid var(--cardLine);box-shadow:var(--shadow);overflow:hidden}
-.feature.off{border-style:dashed;box-shadow:none}
-.fmark{display:grid;place-items:center;width:128px;padding:16px;box-sizing:border-box;color:#fff;--mark-accent:#8fc1ec;
-  background:radial-gradient(circle at 80% 10%,#3b6a94 0%,var(--acc) 62%)}
-.fmark svg{width:76px;height:76px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
-.fbody{padding:14px 22px;min-width:0}
-.feyebrow{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--a-exec)}
-.feyebrow .st{margin-left:0;letter-spacing:0;text-transform:none}
-.feature h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0;font-size:26px;line-height:1.15;letter-spacing:.02em;color:var(--acc)}
-.ffull{font-size:15px;font-weight:600;letter-spacing:0;color:var(--smut)}
-.ftag{margin:6px 0 0;max-width:70ch;font-size:14px;color:var(--sink)}
-.fchk{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:4px 24px;margin:10px 0 0;padding:0;list-style:none;font-size:13px;color:var(--sink)}
-.fchk li{display:flex;align-items:center;gap:8px}
-.fchk svg{flex:none;width:16px;height:16px;padding:2px;border-radius:50%;background:var(--soft);color:var(--slink)}
-.facts{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;padding:14px 22px;border-left:1px solid var(--cardLine);background:#fff;min-width:180px;box-sizing:border-box}
-.btn.big{justify-content:center;min-height:42px;padding:8px 20px;font-size:15px;border-radius:10px}
-.btn.big svg{width:17px;height:17px}
-.btn.ghost{justify-content:center;background:none}
-.fnote{max-width:200px;font-size:12.5px;color:var(--smut)}
-.facts .ttedit{align-self:center}
-@media (max-width:900px){.feature{grid-template-columns:auto minmax(0,1fr)}.facts{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;border-left:0;border-top:1px solid var(--cardLine)}}
-@media (max-width:560px){.feature{grid-template-columns:1fr}.fmark{width:auto;padding:14px}.fmark svg{width:64px;height:64px}.fchk{grid-template-columns:1fr}.feature h2{font-size:24px}}
-@media print{.feature{box-shadow:none;break-inside:avoid}}
 
 /* the action tracker: soonest due first; past due in red AND the word Overdue; the pencil and bin only while editing */
 .ncard li.task{align-items:center}
@@ -1443,7 +1418,7 @@ function delTerm(term) {
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.14';
+const VERSION = 'v1.15';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -1779,25 +1754,6 @@ function toolTile(t) {
     ? '<a class="ttile" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">' + inner + '</a>'
     : '<div class="ttile off" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" title="' + (t.status === 'live' ? 'This tool’s Teams link has not been set yet' : 'Not open yet') + '">' + inner + '</div>';
 }
-// the one tool, given the top of Everything (Brad, 4 Dec 2026: "just leave APEX ... a bigger logo ... good but
-// professional"). The whole panel is not one link, so the buttons stay buttons and the text can be read and copied.
-function toolFeature(t) {
-  const st = STATUS[t.status] || { label: t.status || 'Unknown', cls: 'st-planned' }, ok = linkOk(t.url), a = areaOf(t);
-  const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const feats = (t.features || []).slice(0, 4).map(f => '<li>' + tick + '<span>' + hl(f) + '</span></li>').join('');
-  const acts = ok
-    ? '<a class="btn pri big" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">Open ' + esc(t.name) + UI.open + '</a>'
-      + '<button type="button" class="btn ghost" data-copy="' + esc(t.id) + '">' + UI.copy + 'Copy link</button>'
-    : '<span class="btn big" aria-disabled="true" role="link">' + (t.status === 'live' ? 'Link not set' : 'Not open yet') + '</span>'
-      + '<span class="fnote">' + (t.status === 'live' ? 'Its link has not been set yet. Edit links › the pencil sets it.' : 'Not open yet.') + '</span>';
-  return '<section class="feature' + (ok ? '' : ' off') + '" aria-labelledby="ft-' + esc(t.id) + '">'
-    + '<div class="fmark">' + iconOf(t) + '</div>'
-    + '<div class="fbody"><p class="feyebrow">' + (a ? esc(a.name) : 'Tool') + '<span class="st ' + st.cls + '">' + esc(st.label) + '</span></p>'
-    + '<h2 id="ft-' + esc(t.id) + '">' + hl(t.name) + (t.full ? '<span class="ffull">' + hl(t.full) + '</span>' : '') + '</h2>'
-    + '<p class="ftag">' + hl(t.tagline) + '</p>'
-    + (feats ? '<ul class="fchk" aria-label="What is inside">' + feats + '</ul>' : '') + '</div>'
-    + '<div class="facts">' + acts + (editing() ? HOOK('toolActs', t) : '') + '</div></section>';
-}
 function toolsTab() {
   const chip = (v, l) => '<button type="button" class="chip" data-status="' + v + '" aria-pressed="' + (S.status === v) + '">' + esc(l) + '</button>';
   const vis = tools().filter(t => (S.status === 'all' || t.status === S.status) && matches(t, S.q)).sort(byStatus);
@@ -1986,8 +1942,9 @@ function mainHtml() {
   if (S.tab === 'gloss') return glossTab();
   // Everything
   const T = tools().slice().sort(byStatus);
-  const row = T.length > 1 ? '<h2 class="sh">Tools<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small></h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>' : '';
-  return (T.length === 1 ? toolFeature(T[0]) : '') + newsHtml() + recentHtml() + pinnedHtml() + row
+  // the tools as slim tiles after the pins, however many (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link")
+  const row = T.length ? '<h2 class="sh">Tools' + (toolsTabOn() ? '<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small>' : '') + '</h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>' : '';
+  return newsHtml() + recentHtml() + pinnedHtml() + row
     + '<h2 class="sh">Catalog<small>' + cats().length + ' sections · ' + citems().length + ' links</small></h2>'
     + (catalogCards(citems(), { cap: true }) || '<div class="empty">No links yet.</div>') + (editing() ? HOOK('catalogFoot') : '');
 }
