@@ -223,6 +223,16 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await h.click('.news li.task.done .tdone'); ok(!(await h.$('.news li.task.done')), 'unticking reopens it');
   await h.click('.news li.task:has(.ttl:text-is("Late data call")) .tdone'); await h.click('[data-e="clearDone"]');
   ok(!(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'Clear done removes the done taskers');
+  // announcements and key dates (v1.14)
+  await h.evaluate(() => { CATALOG.keydates = []; draw(); });   // the starting quarter ends would depend on today
+  await h.click('[data-e="sideAdd"][data-kind="post"]'); await h.fill('#sText', 'Closeout memo posted'); await h.fill('#sUrl', 'javascript:x'); await h.click('[data-e="sideSave"]');
+  ok(/cannot be opened/.test(await h.$eval('#eErr', e => e.textContent)), 'an announcement’s link that cannot be opened is refused');
+  await h.fill('#sUrl', 'https://x.sharepoint.com/memo'); await h.click('[data-e="sideSave"]');
+  for (const [tt, d] of [['CR expires', iso(40)], ['Old cut-off', iso(-3)], ['Q2 ends', iso(10)], ['Drop this date', iso(2)]]) { await h.click('[data-e="sideAdd"][data-kind="keydate"]'); await h.fill('#sText', tt); await h.fill('#sDate', d); await h.click('[data-e="sideSave"]'); }
+  ok(JSON.stringify(await h.$$eval('.news li.kd .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Old cut-off', 'Drop this date', 'Q2 ends', 'CR expires']), 'key dates sort themselves, and while editing the passed one shows too');
+  ok(/in 10 days/.test(await h.$eval('.news li.kd:has(.ttl:text-is("Q2 ends"))', e => e.textContent)), 'a key date says how far off it is');
+  await h.click('.news li.kd:has(.ttl:text-is("Drop this date")) [data-e="sideDel"]');
+  ok(!(await h.$$eval('.news li.kd .ttl', a => a.map(x => x.textContent))).includes('Drop this date'), 'a key date is deleted from its row');
   // glossary
   await h.click('.tabs [data-tab="gloss"]');
   await h.click('[data-e="addTerm"]'); await h.fill('#gTerm', 'ufr'); await h.fill('#gMean', 'dup'); await h.click('[data-e="saveTerm"]');
@@ -246,7 +256,8 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   ok(rep.startsWith('mailto:office.box@example.mil?') && rep.includes('“TSP”') && rep.includes('https://www.tsp.gov/'), 'the flag on a link emails a report naming it and its address');
   const newsTxt = await t.$eval('.news', e => e.textContent);
   ok(/Action tracker/.test(newsTxt) && newsTxt.includes('Closeout guidance is out') && !newsTxt.includes('Drop me') && !(await t.$('.news [data-e="editNews"]')), 'the team copy shows the action tracker, with no pencil until editing');
-  ok(newsTxt.includes('SFCB board') || !(iso(30) >= '2026-12-15' && iso(0) <= '2026-12-15'), 'Coming up lists a dated link in the next 30 days');
+  ok(!/Coming up/i.test(newsTxt) && /Announcements/.test(newsTxt) && /Key dates/.test(newsTxt), 'Coming up is gone; Announcements and Key dates sit beside the tracker');
+  ok(newsTxt.includes('Closeout memo posted') && JSON.stringify(await t.$$eval('.news li.kd .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Q2 ends', 'CR expires']), 'the team copy shows the announcement and the key dates ahead, soonest first, not the one passed', JSON.stringify(await t.$$eval('.news li.kd .ttl', a => a.map(x => x.textContent))));
   await t.focus('.lrow:has(.cname:text-is("DD 448")) .cname'); await t.keyboard.press('Tab');
   ok(/Copy the link to DD 448|Browser version of DD 448/.test(await t.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent)), 'Tab from a link reaches its controls, drawn as the keyboard arrives');
   // search waits for a pause in typing, then answers; Enter answers at once
