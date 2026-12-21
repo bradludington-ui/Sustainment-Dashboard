@@ -645,6 +645,8 @@ const MAINT_HOOKS = {
         case 'editNews': newsForm(b.dataset.k); break;
         case 'saveNews': saveNews(b.dataset.k); break;
         case 'delNews': delNews(b.dataset.k); break;
+        case 'doneNews': doneNews(k); break;
+        case 'clearDone': clearDone(); break;
         case 'addTerm': termForm(''); break;
         case 'editTerm': termForm(b.dataset.t); break;
         case 'saveTerm': saveTerm(b.dataset.t); break;
@@ -708,7 +710,7 @@ const MAINT_HOOKS = {
       + '<button type="button" class="shb" data-e="mv" data-s="' + esc(g.id) + '" data-d="1" title="Move later" aria-label="Move ' + esc(g.name) + ' later"' + (i < cats().length - 1 ? '' : ' disabled') + '>▶</button></span>';
   },
   catalogFoot: () => '<div class="addsec"><button type="button" class="btn" data-e="addSection">+ Add a section</button></div>',
-  newsActs: () => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
+  newsActs: () => ED.on ? ' <span class="nacts">' + ((CATALOG.notices || []).some(n => n.done) ? '<button type="button" class="btn sm" data-e="clearDone">Clear done</button>' : '') + '<button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
   taskActs: n => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="editNews" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(n.text) + '">' + UI.edit + '</button>'
     + '<button type="button" class="lic ed danger" data-e="delNews" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(n.text) + '">' + UI.trash + '</button></span>' : '',
   glossFoot: () => ED.on ? '<div class="addsec top"><button type="button" class="btn" data-e="addTerm">+ Add a term</button></div>' : '',
@@ -877,6 +879,26 @@ function saveNews(k) {
   if (i >= 0) CATALOG.notices[i] = n; else CATALOG.notices.push(n);
   CATALOG.notices.sort((a, b) => a.date.localeCompare(b.date));
   dlgClose(); edKeep(); toast('Tasker ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
+}
+// the done box works without Edit links, as a tick should; it is a change like any other, so it asks the name once
+// (for the change log), marks the page unsaved and is kept by Save
+function doneNews(k) {
+  const apply = () => {
+    const i = noticeById(k); if (i < 0) { draw(); return; }
+    const n = { ...CATALOG.notices[i] };
+    if (n.done) delete n.done; else n.done = today();
+    CATALOG.notices[i] = n; edKeep();
+    toast((n.done ? 'Marked done' : 'Reopened') + ' — Save to keep it');
+    document.querySelector('[data-e="doneNews"][data-k="' + CSS.escape(k) + '"]')?.focus();
+  };
+  if (!IS_MAINT() && !who()) { askWho().then(ok => ok ? apply() : draw()); return; }
+  apply();
+}
+function clearDone() {
+  const D = (CATALOG.notices || []).filter(n => n.done);
+  if (!D.length || !confirm('Clear ' + D.length + ' done tasker' + (D.length === 1 ? '' : 's') + '? They go to Recently deleted.')) return;
+  for (const n of D) trashPut('notice', n);
+  CATALOG.notices = CATALOG.notices.filter(n => !n.done); edKeep();
 }
 function delNews(k) {
   const i = noticeById(k), n = CATALOG.notices[i]; if (!n || !confirm('Delete the tasker “' + n.text.slice(0, 80) + '”? It goes to Recently deleted.')) return;

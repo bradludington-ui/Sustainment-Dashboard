@@ -377,6 +377,10 @@ ol.steps li{margin:0 0 8px}
 .ncard .tacts{display:inline-flex;gap:2px;margin-left:auto}
 .ncard li.task .flag + .tacts{margin-left:4px}
 .ncard li.task .ldate{min-width:84px;text-align:center;box-sizing:border-box}
+.ncard li.task .tdone{flex:none;width:18px;height:18px;margin:0;accent-color:var(--acc);cursor:pointer}
+.ncard li.done .ttl,.ncard li.done a{text-decoration:line-through;color:var(--smut);font-weight:400}
+.ncard li.done .ldate{background:var(--spanel);color:var(--smut)}
+.ncard li.done .flag{color:var(--green);background:var(--greenBg);border-color:var(--green)}
 </style>
 </head>
 <body>
@@ -1084,6 +1088,8 @@ const MAINT_HOOKS = {
         case 'editNews': newsForm(b.dataset.k); break;
         case 'saveNews': saveNews(b.dataset.k); break;
         case 'delNews': delNews(b.dataset.k); break;
+        case 'doneNews': doneNews(k); break;
+        case 'clearDone': clearDone(); break;
         case 'addTerm': termForm(''); break;
         case 'editTerm': termForm(b.dataset.t); break;
         case 'saveTerm': saveTerm(b.dataset.t); break;
@@ -1147,7 +1153,7 @@ const MAINT_HOOKS = {
       + '<button type="button" class="shb" data-e="mv" data-s="' + esc(g.id) + '" data-d="1" title="Move later" aria-label="Move ' + esc(g.name) + ' later"' + (i < cats().length - 1 ? '' : ' disabled') + '>▶</button></span>';
   },
   catalogFoot: () => '<div class="addsec"><button type="button" class="btn" data-e="addSection">+ Add a section</button></div>',
-  newsActs: () => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
+  newsActs: () => ED.on ? ' <span class="nacts">' + ((CATALOG.notices || []).some(n => n.done) ? '<button type="button" class="btn sm" data-e="clearDone">Clear done</button>' : '') + '<button type="button" class="btn sm" data-e="addNews">+ Tasker</button></span>' : '',
   taskActs: n => ED.on ? '<span class="tacts"><button type="button" class="lic ed" data-e="editNews" data-k="' + esc(n.id) + '" title="Change" aria-label="Change ' + esc(n.text) + '">' + UI.edit + '</button>'
     + '<button type="button" class="lic ed danger" data-e="delNews" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(n.text) + '">' + UI.trash + '</button></span>' : '',
   glossFoot: () => ED.on ? '<div class="addsec top"><button type="button" class="btn" data-e="addTerm">+ Add a term</button></div>' : '',
@@ -1316,6 +1322,26 @@ function saveNews(k) {
   if (i >= 0) CATALOG.notices[i] = n; else CATALOG.notices.push(n);
   CATALOG.notices.sort((a, b) => a.date.localeCompare(b.date));
   dlgClose(); edKeep(); toast('Tasker ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
+}
+// the done box works without Edit links, as a tick should; it is a change like any other, so it asks the name once
+// (for the change log), marks the page unsaved and is kept by Save
+function doneNews(k) {
+  const apply = () => {
+    const i = noticeById(k); if (i < 0) { draw(); return; }
+    const n = { ...CATALOG.notices[i] };
+    if (n.done) delete n.done; else n.done = today();
+    CATALOG.notices[i] = n; edKeep();
+    toast((n.done ? 'Marked done' : 'Reopened') + ' — Save to keep it');
+    document.querySelector('[data-e="doneNews"][data-k="' + CSS.escape(k) + '"]')?.focus();
+  };
+  if (!IS_MAINT() && !who()) { askWho().then(ok => ok ? apply() : draw()); return; }
+  apply();
+}
+function clearDone() {
+  const D = (CATALOG.notices || []).filter(n => n.done);
+  if (!D.length || !confirm('Clear ' + D.length + ' done tasker' + (D.length === 1 ? '' : 's') + '? They go to Recently deleted.')) return;
+  for (const n of D) trashPut('notice', n);
+  CATALOG.notices = CATALOG.notices.filter(n => !n.done); edKeep();
 }
 function delNews(k) {
   const i = noticeById(k), n = CATALOG.notices[i]; if (!n || !confirm('Delete the tasker “' + n.text.slice(0, 80) + '”? It goes to Recently deleted.')) return;
@@ -1497,6 +1523,7 @@ function normCatalog(raw) {
     // an id for the merge: the one it has, or one made from what it says (the same on every copy)
     no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : 'n' + [...(text + no.date)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
     if (dateOk(str(n.until))) no.until = str(n.until);
+    if (dateOk(str(n.done))) no.done = str(n.done);   // the day it was ticked done (v1.13)
     if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('a tasker’s link cannot be opened and was set aside'); }
     out.notices.push(no);
   }
@@ -1827,21 +1854,25 @@ function sectionTab(id) {
 // the action tracker (Brad, 21 Dec 2026: "Turn What's New into my action tracker ... a due date and a title ... dates are
 // auto sorted") and what's coming up (any dated link in the next 30 days, soonest first). Taskers are listed soonest
 // due first, whatever order they were added in; one past its date says Overdue, in its colour AND its word.
-const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
+// Ticked done, a tasker drops below the open ones, struck through, until someone clears it (it then goes to Recently
+// deleted, like any delete).
+const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => (!!a.done - !!b.done) || a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
 function newsHtml() {
   const now = today(), soon = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
   const tasks = taskers();
   const due = citems().filter(c => c.date && c.date >= now && c.date <= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   if (!tasks.length && !due.length && !editing()) return '';
   const trow = n => {
-    const late = n.date < now, td = n.date === now;
-    return '<li class="task' + (late ? ' late' : td ? ' today' : '') + '"><span class="ldate">' + esc(dateTxt(n.date)) + '</span>'
+    const late = !n.done && n.date < now, td = !n.done && n.date === now;
+    return '<li class="task' + (n.done ? ' done' : late ? ' late' : td ? ' today' : '') + '">'
+      + '<input type="checkbox" class="tdone" data-e="doneNews" data-k="' + esc(n.id) + '"' + (n.done ? ' checked' : '') + ' aria-label="Done: ' + esc(n.text) + '" title="' + (n.done ? 'Done ' + esc(dateTxt(n.done)) + ' — untick to reopen' : 'Mark done') + '">'
+      + '<span class="ldate">' + esc(dateTxt(n.date)) + '</span>'
       + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>')
-      + (late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
+      + (n.done ? '<small class="flag">Done</small>' : late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
   };
   const drow = c => '<li><span class="ldate up">' + esc(c.date === now ? 'Today' : dateTxt(c.date)) + '</span>' + (hrefOf(c) ? aOpen(c, ckey(c), '', esc(c.name)) : '<span>' + esc(c.name) + '</span>')
     + '<small>' + esc((catOf(c) || {}).name || '') + '</small></li>';
-  return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
+  return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.filter(n => !n.done).length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
     + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (editing() ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
     + '<section class="ncard"><h2>Coming up<small>next 30 days</small></h2>' + (due.length ? '<ul>' + due.map(drow).join('') + '</ul>' : '<p class="sempty">Nothing dated in the next 30 days.</p>') + '</section></div>';
 }

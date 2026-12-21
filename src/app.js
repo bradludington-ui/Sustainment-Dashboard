@@ -145,6 +145,7 @@ function normCatalog(raw) {
     // an id for the merge: the one it has, or one made from what it says (the same on every copy)
     no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : 'n' + [...(text + no.date)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
     if (dateOk(str(n.until))) no.until = str(n.until);
+    if (dateOk(str(n.done))) no.done = str(n.done);   // the day it was ticked done (v1.13)
     if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('a tasker’s link cannot be opened and was set aside'); }
     out.notices.push(no);
   }
@@ -475,21 +476,25 @@ function sectionTab(id) {
 // the action tracker (Brad, 21 Dec 2026: "Turn What's New into my action tracker ... a due date and a title ... dates are
 // auto sorted") and what's coming up (any dated link in the next 30 days, soonest first). Taskers are listed soonest
 // due first, whatever order they were added in; one past its date says Overdue, in its colour AND its word.
-const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
+// Ticked done, a tasker drops below the open ones, struck through, until someone clears it (it then goes to Recently
+// deleted, like any delete).
+const taskers = () => (CATALOG.notices || []).slice().sort((a, b) => (!!a.done - !!b.done) || a.date.localeCompare(b.date) || a.text.localeCompare(b.text));
 function newsHtml() {
   const now = today(), soon = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
   const tasks = taskers();
   const due = citems().filter(c => c.date && c.date >= now && c.date <= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   if (!tasks.length && !due.length && !editing()) return '';
   const trow = n => {
-    const late = n.date < now, td = n.date === now;
-    return '<li class="task' + (late ? ' late' : td ? ' today' : '') + '"><span class="ldate">' + esc(dateTxt(n.date)) + '</span>'
+    const late = !n.done && n.date < now, td = !n.done && n.date === now;
+    return '<li class="task' + (n.done ? ' done' : late ? ' late' : td ? ' today' : '') + '">'
+      + '<input type="checkbox" class="tdone" data-e="doneNews" data-k="' + esc(n.id) + '"' + (n.done ? ' checked' : '') + ' aria-label="Done: ' + esc(n.text) + '" title="' + (n.done ? 'Done ' + esc(dateTxt(n.done)) + ' — untick to reopen' : 'Mark done') + '">'
+      + '<span class="ldate">' + esc(dateTxt(n.date)) + '</span>'
       + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>')
-      + (late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
+      + (n.done ? '<small class="flag">Done</small>' : late ? '<small class="flag">Overdue</small>' : td ? '<small class="flag">Due today</small>' : '') + HOOK('taskActs', n) + '</li>';
   };
   const drow = c => '<li><span class="ldate up">' + esc(c.date === now ? 'Today' : dateTxt(c.date)) + '</span>' + (hrefOf(c) ? aOpen(c, ckey(c), '', esc(c.name)) : '<span>' + esc(c.name) + '</span>')
     + '<small>' + esc((catOf(c) || {}).name || '') + '</small></li>';
-  return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
+  return '<div class="news"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.filter(n => !n.done).length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
     + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">No taskers.' + (editing() ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
     + '<section class="ncard"><h2>Coming up<small>next 30 days</small></h2>' + (due.length ? '<ul>' + due.map(drow).join('') + '</ul>' : '<p class="sempty">Nothing dated in the next 30 days.</p>') + '</section></div>';
 }

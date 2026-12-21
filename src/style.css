@@ -368,3 +368,7 @@ ol.steps li{margin:0 0 8px}
 .ncard .tacts{display:inline-flex;gap:2px;margin-left:auto}
 .ncard li.task .flag + .tacts{margin-left:4px}
 .ncard li.task .ldate{min-width:84px;text-align:center;box-sizing:border-box}
+.ncard li.task .tdone{flex:none;width:18px;height:18px;margin:0;accent-color:var(--acc);cursor:pointer}
+.ncard li.done .ttl,.ncard li.done a{text-decoration:line-through;color:var(--smut);font-weight:400}
+.ncard li.done .ldate{background:var(--spanel);color:var(--smut)}
+.ncard li.done .flag{color:var(--green);background:var(--greenBg);border-color:var(--green)}

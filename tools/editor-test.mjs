@@ -216,6 +216,13 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   ok(!(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))).includes('Drop me'), 'a tasker is deleted from its row');
   await h.click('.news li.task:has(.ttl:text-is("Summit slide updates")) [data-e="editNews"]'); await h.fill('#nDate', iso(3)); await h.click('[data-e="saveNews"]');
   ok((await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent)))[1] === 'Summit slide updates', 'a changed due date moves the tasker to its place');
+  await h.click('.news li.task:has(.ttl:text-is("Late data call")) .tdone');
+  const tl1 = await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent));
+  ok(tl1[tl1.length - 1] === 'Late data call' && await h.$eval('.news li.task.done', e => /Done/.test(e.textContent) && !/Overdue/.test(e.textContent)) && /2 open/.test(await h.$eval('.news h2', e => e.textContent)), 'ticking done moves a tasker to the bottom, marked Done, out of the open count', JSON.stringify(tl1));
+  ok(await h.$eval('.news li.task.done .tdone', e => e.checked && document.activeElement === e), 'the done box stays ticked and keeps the keyboard');
+  await h.click('.news li.task.done .tdone'); ok(!(await h.$('.news li.task.done')), 'unticking reopens it');
+  await h.click('.news li.task:has(.ttl:text-is("Late data call")) .tdone'); await h.click('[data-e="clearDone"]');
+  ok(!(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'Clear done removes the done taskers');
   // glossary
   await h.click('.tabs [data-tab="gloss"]');
   await h.click('[data-e="addTerm"]'); await h.fill('#gTerm', 'ufr'); await h.fill('#gMean', 'dup'); await h.click('[data-e="saveTerm"]');
