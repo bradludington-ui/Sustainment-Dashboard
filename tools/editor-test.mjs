@@ -216,13 +216,20 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   ok(!(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))).includes('Drop me'), 'a tasker is deleted from its row');
   await h.click('.news li.task:has(.ttl:text-is("Summit slide updates")) [data-e="editNews"]'); await h.fill('#nDate', iso(3)); await h.click('[data-e="saveNews"]');
   ok((await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent)))[1] === 'Summit slide updates', 'a changed due date moves the tasker to its place');
-  await h.click('.news li.task:has(.ttl:text-is("Late data call")) .tdone');
-  const tl1 = await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent));
-  ok(tl1[tl1.length - 1] === 'Late data call' && await h.$eval('.news li.task.done', e => /Done/.test(e.textContent) && !/Overdue/.test(e.textContent)) && /2 open/.test(await h.$eval('.news h2', e => e.textContent)), 'ticking done moves a tasker to the bottom, marked Done, out of the open count', JSON.stringify(tl1));
-  ok(await h.$eval('.news li.task.done .tdone', e => e.checked && document.activeElement === e), 'the done box stays ticked and keeps the keyboard');
-  await h.click('.news li.task.done .tdone'); ok(!(await h.$('.news li.task.done')), 'unticking reopens it');
-  await h.click('.news li.task:has(.ttl:text-is("Late data call")) .tdone'); await h.click('[data-e="clearDone"]');
-  ok(!(await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'Clear done removes the done taskers');
+  // Recently completed (v1.16): ticking moves it under the tracker, latest on top; See all lists every one ever completed
+  await h.click('#main .news .nmain .ncard:first-child li.task:has(.ttl:text-is("Late data call")) .tdone');
+  ok(!(await h.$$eval('.nmain .ncard:first-child li .ttl', a => a.map(x => x.textContent))).includes('Late data call') && /2 open/.test(await h.$eval('.news h2', e => e.textContent)), 'ticking done takes a tasker out of the tracker and its open count');
+  ok(await h.$eval('#doneCard li.done', e => /Late data call/.test(e.textContent) && /due /.test(e.textContent)), 'it shows in Recently completed, with its due date');
+  ok(await h.$eval('#doneCard li.done .tdone', e => e.checked && document.activeElement === e), 'the box stays ticked and keeps the keyboard');
+  await new Promise(r => setTimeout(r, 15));
+  await h.click('.nmain .ncard:first-child li.task:has(.ttl:text-is("Summit slide updates")) .tdone');
+  ok(JSON.stringify(await h.$$eval('#doneCard li .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Summit slide updates', 'Late data call']), 'the most recently completed is on top');
+  await h.click('#doneCard [data-e="allDone"]');
+  ok(JSON.stringify(await h.$$eval('.donelist li .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Summit slide updates', 'Late data call']), 'See all lists every completed tasker, latest first');
+  await h.fill('#doneQ', 'late'); ok(/1 of 2/.test(await h.$eval('#doneN', e => e.textContent)) && await h.$$eval('.donelist li:not([hidden])', a => a.length) === 1, 'See all filters as you type');
+  await h.click('.donelist li:has(.ttl:text-is("Late data call")) .tdone');
+  ok(await h.$$eval('.donelist li', a => a.length) === 1 && (await h.$$eval('.nmain .ncard:first-child li .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'unticking in See all reopens it into the tracker');
+  await h.click('#sdlg [data-e="close"]');
   // announcements and key dates (v1.14)
   await h.evaluate(() => { CATALOG.keydates = []; draw(); });   // the starting quarter ends would depend on today
   await h.click('[data-e="sideAdd"][data-kind="post"]'); await h.fill('#sText', 'Closeout memo posted'); await h.fill('#sUrl', 'javascript:x'); await h.click('[data-e="sideSave"]');

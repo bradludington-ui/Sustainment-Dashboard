@@ -359,3 +359,17 @@ ol.steps li{margin:0 0 8px}
 .ncard li.post a,.ncard li.post .ttl{font-weight:600}
 @media (max-width:900px){.news{grid-template-columns:1fr}}
 .ncard li.kd .ldate,.ncard li.post .ldate{min-width:84px;text-align:center;box-sizing:border-box}
+
+/* v1.16: Recently completed, under the tracker */
+.nmain{display:grid;gap:16px;min-width:0}
+.ncard li.done .ldate.dn{background:var(--greenBg);color:var(--green)}
+.ncard li.done .ttl{text-decoration:none;color:var(--sink);font-weight:500}
+.ncard li.done .dmeta{margin-left:auto;color:var(--smut);font-size:12px}
+.ncard li.done .dmeta + .tacts{margin-left:4px}
+.ncard h2 .btn.sm{letter-spacing:0;text-transform:none}
+.donelist li.done{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 10px}
+.donelist li.done .ttl{font-weight:600}
+.donelist li.done .dmeta{color:var(--smut);font-size:12px}
+.donelist li.done .dmeta:first-of-type{margin-left:auto}
+.donelist li.done .ldate.dn{background:var(--greenBg);color:var(--green);display:inline-block;min-width:84px;text-align:center;padding:0 6px;border-radius:5px;font-weight:700;font-size:11.5px}
+.donelist li.done .tdone{width:18px;height:18px;margin:0;accent-color:var(--acc)}

@@ -65,9 +65,11 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
 - **What's new is the action tracker (v1.13, Brad, 21 Dec 2026: "a due date and a title ... dates are auto sorted").**
   A tasker is stored as an announcement was (`notices`: `text` = title, `date` = due date, `id`), so merge, Recently
   deleted and Import carry it unchanged. `taskers()` sorts soonest due first; past due says Overdue (colour AND word).
-  The done box (`doneNews`, every copy, no Edit links needed; it asks the name once for the log) stores `done` (the day
-  ticked) and drops the tasker below the open ones, struck through; Clear done sends them to Recently deleted. An older
-  file's `until` and `url` are kept but not offered.
+  The done box (`doneNews`, every copy, no Edit links needed; it asks the name once for the log) stores `done` (the day),
+  `doneT` (when) and `doneBy`, and moves the tasker to **Recently completed** under the tracker (v1.16, Brad, 21 Dec 2026),
+  latest on top (`completed()`), five shown; **See all** (`allDone`) lists every tasker ever completed, with a filter.
+  Completed taskers are kept for good (no Clear done); untick reopens. An older file's `until` and `url` are kept but
+  not offered.
 - **Announcements and Key dates sit beside the tracker (v1.14, Brad, 21 Dec 2026, in place of Coming up).** Two catalog
   parts, `posts` ({id, text, date posted, url?}, newest first, five shown) and `keydates` ({id, title, date}, from today
   on, soonest first, "in N days"; a passed one shows only while editing). Both go through `normCatalog`, `catOut`,
