@@ -382,20 +382,24 @@ ol.steps li{margin:0 0 8px}
 .ncard li.done .ldate{background:var(--spanel);color:var(--smut)}
 .ncard li.done .flag{color:var(--green);background:var(--greenBg);border-color:var(--green)}
 
-/* v1.14: the action tracker on the left; announcements and key dates stacked on the right */
-.news{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
-.nside{display:grid;gap:16px;min-width:0}
+/* v1.20 (G4): Announcements a slim bar across the top; the tracker, Recently completed and Key dates side by side */
+.news{grid-template-columns:minmax(0,1fr)}
+.nann{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding:10px 16px}
+.nann h2{margin:0}
+.nann ul{flex:1;min-width:min(100%,320px)}
+.nann .sempty{padding:0}
+.ncols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;min-width:0}
+@media (max-width:1150px){.ncols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ncard li.kd .kin{color:var(--smut)}
 .ncard li.kd.today .kin{color:var(--ochre);font-weight:700}
 .ncard li.kd.past{opacity:1}.ncard li.kd.past .ttl{color:var(--smut)}
 .ncard li.kd .tacts,.ncard li.post .tacts{margin-left:auto}
 .ncard li.kd .kin + .tacts{margin-left:4px}
 .ncard li.post a,.ncard li.post .ttl{font-weight:600}
-@media (max-width:900px){.news{grid-template-columns:1fr}}
+@media (max-width:760px){.ncols{grid-template-columns:1fr}}
 .ncard li.kd .ldate,.ncard li.post .ldate{min-width:84px;text-align:center;box-sizing:border-box}
 
 /* v1.16: Recently completed, under the tracker */
-.nmain{display:grid;gap:16px;min-width:0}
 .ncard li.done .ldate.dn{background:var(--greenBg);color:var(--green)}
 .ncard li.done .ttl{text-decoration:none;color:var(--sink);font-weight:500}
 .ncard li.done .dmeta{margin-left:auto;color:var(--smut);font-size:12px}
@@ -2031,12 +2035,14 @@ function newsHtml() {
   // v1.20 (Brad, 21 Dec 2026: "just show the first 6 and make it scrollable"): the tracker, Recently completed and Key
   // dates hold every row, in a box six rows tall that scrolls; fitLists() sets the height from the rows as drawn
   const sl = (label, rows) => '<div class="scroll" tabindex="0" role="region" aria-label="' + esc(label) + '"><ul>' + rows + '</ul></div>';
-  return '<div class="news"><div class="nmain"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
+  // v1.20 (Brad, 21 Dec 2026, layout G4): Announcements a slim bar across the top, then the tracker, Recently completed
+  // and Key dates side by side, one height each row, so no column runs out before the other and leaves a hole
+  return '<div class="news"><section class="ncard nann" id="annCard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
+    + '<div class="ncols"><section class="ncard" id="taskCard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
     + (tasks.length ? sl('Action tracker', tasks.map(trow).join('')) : '<p class="sempty">' + (done.length ? 'Nothing open.' : 'No taskers.') + (ed ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
     + '<section class="ncard" id="doneCard"><h2>Recently completed' + (done.length ? '<small>' + done.length + ' completed</small><button type="button" class="btn sm" data-e="allDone">See all</button>' : '') + '</h2>'
-    + (done.length ? sl('Recently completed', done.map(n => doneRow(n, 'task done') + HOOK('taskActs', n) + '</li>').join('')) : '<p class="sempty">Tick a tasker done and it moves here, the latest on top.</p>') + '</section></div>'
-    + '<div class="nside"><section class="ncard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
-    + '<section class="ncard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? sl('Key dates', kds.map(krow).join('')) : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
+    + (done.length ? sl('Recently completed', done.map(n => doneRow(n, 'task done') + HOOK('taskActs', n) + '</li>').join('')) : '<p class="sempty">Tick a tasker done and it moves here, the latest on top.</p>') + '</section>'
+    + '<section class="ncard" id="kdCard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? sl('Key dates', kds.map(krow).join('')) : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
 }
 function glossHtml(list) {
   const sorted = list.slice().sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: 'base' }));

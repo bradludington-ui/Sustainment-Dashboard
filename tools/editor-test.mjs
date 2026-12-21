@@ -218,18 +218,18 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await h.click('.news li.task:has(.ttl:text-is("Summit slide updates")) [data-e="editNews"]'); await h.fill('#nDate', iso(3)); await h.click('[data-e="saveNews"]');
   ok((await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent)))[1] === 'Summit slide updates', 'a changed due date moves the tasker to its place');
   // Recently completed (v1.16): ticking moves it under the tracker, latest on top; See all lists every one ever completed
-  await h.click('#main .news .nmain .ncard:first-child li.task:has(.ttl:text-is("Late data call")) .tdone');
-  ok(!(await h.$$eval('.nmain .ncard:first-child li .ttl', a => a.map(x => x.textContent))).includes('Late data call') && /2 open/.test(await h.$eval('.news h2', e => e.textContent)), 'ticking done takes a tasker out of the tracker and its open count');
+  await h.click('#taskCard li.task:has(.ttl:text-is("Late data call")) .tdone');
+  ok(!(await h.$$eval('#taskCard li .ttl', a => a.map(x => x.textContent))).includes('Late data call') && /2 open/.test(await h.$eval('#taskCard h2', e => e.textContent)), 'ticking done takes a tasker out of the tracker and its open count');
   ok(await h.$eval('#doneCard li.done', e => /Late data call/.test(e.textContent) && /due /.test(e.textContent)), 'it shows in Recently completed, with its due date');
   ok(await h.$eval('#doneCard li.done .tdone', e => e.checked && document.activeElement === e), 'the box stays ticked and keeps the keyboard');
   await new Promise(r => setTimeout(r, 15));
-  await h.click('.nmain .ncard:first-child li.task:has(.ttl:text-is("Summit slide updates")) .tdone');
+  await h.click('#taskCard li.task:has(.ttl:text-is("Summit slide updates")) .tdone');
   ok(JSON.stringify(await h.$$eval('#doneCard li .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Summit slide updates', 'Late data call']), 'the most recently completed is on top');
   await h.click('#doneCard [data-e="allDone"]');
   ok(JSON.stringify(await h.$$eval('.donelist li .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Summit slide updates', 'Late data call']), 'See all lists every completed tasker, latest first');
   await h.fill('#doneQ', 'late'); ok(/1 of 2/.test(await h.$eval('#doneN', e => e.textContent)) && await h.$$eval('.donelist li:not([hidden])', a => a.length) === 1, 'See all filters as you type');
   await h.click('.donelist li:has(.ttl:text-is("Late data call")) .tdone');
-  ok(await h.$$eval('.donelist li', a => a.length) === 1 && (await h.$$eval('.nmain .ncard:first-child li .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'unticking in See all reopens it into the tracker');
+  ok(await h.$$eval('.donelist li', a => a.length) === 1 && (await h.$$eval('#taskCard li .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'unticking in See all reopens it into the tracker');
   await h.click('#sdlg [data-e="close"]');
   // announcements and key dates (v1.14)
   await h.evaluate(() => { CATALOG.keydates = []; draw(); });   // the starting quarter ends would depend on today
@@ -437,12 +437,12 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   const ctx8 = await b.newContext(); const l = await ctx8.newPage(); l.on('pageerror', e => errs.push('lists: ' + e.message));
   await l.goto('file://' + D + 'lists.html');
   const box = sel => l.$eval(sel, u => { const li = u.querySelectorAll(':scope > ul > li'); return { n: li.length, h: u.clientHeight, sh: u.scrollHeight, six: li.length > 6 ? li[6].offsetTop - li[0].offsetTop : 0 }; });
-  const t = await box('.nmain .ncard:first-child .scroll'), c = await box('#doneCard .scroll'), k = await box('.nside .scroll');
+  const t = await box('#taskCard .scroll'), c = await box('#doneCard .scroll'), k = await box('#kdCard .scroll');
   ok(t.n === 10 && Math.abs(t.h - t.six) <= 1 && t.sh > t.h, 'the action tracker holds all 10 taskers, six showing, and scrolls', JSON.stringify(t));
   ok(c.n === 9 && Math.abs(c.h - c.six) <= 1 && c.sh > c.h, 'Recently completed holds all 9, six showing, and scrolls', JSON.stringify(c));
   ok(k.n === 4 && k.sh === k.h, 'Key dates with four rows do not scroll', JSON.stringify(k));
   await l.setViewportSize({ width: 420, height: 900 });
-  const t2 = await box('.nmain .ncard:first-child .scroll');
+  const t2 = await box('#taskCard .scroll');
   ok(Math.abs(t2.h - t2.six) <= 1, 'on a phone the list is still six whole rows tall', JSON.stringify(t2));
   await ctx8.close();
 }

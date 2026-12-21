@@ -523,12 +523,14 @@ function newsHtml() {
   // v1.20 (Brad, 21 Dec 2026: "just show the first 6 and make it scrollable"): the tracker, Recently completed and Key
   // dates hold every row, in a box six rows tall that scrolls; fitLists() sets the height from the rows as drawn
   const sl = (label, rows) => '<div class="scroll" tabindex="0" role="region" aria-label="' + esc(label) + '"><ul>' + rows + '</ul></div>';
-  return '<div class="news"><div class="nmain"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
+  // v1.20 (Brad, 21 Dec 2026, layout G4): Announcements a slim bar across the top, then the tracker, Recently completed
+  // and Key dates side by side, one height each row, so no column runs out before the other and leaves a hole
+  return '<div class="news"><section class="ncard nann" id="annCard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
+    + '<div class="ncols"><section class="ncard" id="taskCard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
     + (tasks.length ? sl('Action tracker', tasks.map(trow).join('')) : '<p class="sempty">' + (done.length ? 'Nothing open.' : 'No taskers.') + (ed ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
     + '<section class="ncard" id="doneCard"><h2>Recently completed' + (done.length ? '<small>' + done.length + ' completed</small><button type="button" class="btn sm" data-e="allDone">See all</button>' : '') + '</h2>'
-    + (done.length ? sl('Recently completed', done.map(n => doneRow(n, 'task done') + HOOK('taskActs', n) + '</li>').join('')) : '<p class="sempty">Tick a tasker done and it moves here, the latest on top.</p>') + '</section></div>'
-    + '<div class="nside"><section class="ncard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
-    + '<section class="ncard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? sl('Key dates', kds.map(krow).join('')) : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
+    + (done.length ? sl('Recently completed', done.map(n => doneRow(n, 'task done') + HOOK('taskActs', n) + '</li>').join('')) : '<p class="sempty">Tick a tasker done and it moves here, the latest on top.</p>') + '</section>'
+    + '<section class="ncard" id="kdCard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? sl('Key dates', kds.map(krow).join('')) : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
 }
 function glossHtml(list) {
   const sorted = list.slice().sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: 'base' }));
