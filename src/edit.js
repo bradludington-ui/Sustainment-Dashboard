@@ -110,7 +110,8 @@ function describe(B, M) {
   run(B.notices, M.notices, n => n.id, 'tasker', n => n.text.slice(0, 50));
   run(B.posts, M.posts, n => n.id, 'announcement', n => n.text.slice(0, 50));
   run(B.keydates, M.keydates, n => n.id, 'key date', n => n.title.slice(0, 50));
-  run(B.tools, M.tools, x => x.id, 'the link to', x => toolName(x.id));
+  run((B.tools || []).filter(x => !x.name), (M.tools || []).filter(x => !x.name), x => x.id, 'the link to', x => toolName(x.id));
+  run((B.tools || []).filter(x => x.name), (M.tools || []).filter(x => x.name), x => x.id, 'tool', x => x.name);
   const mb = { ...B.meta }, mm = { ...M.meta }; for (const o of [mb, mm]) { delete o.updated; delete o.version; }
   if (!same(mb, mm)) out.push('changed the office settings');
   if (!same((B.categories || []).map(k => k.id), (M.categories || []).map(k => k.id)) && !out.some(x => / section /.test(x))) out.push('reordered the sections');
@@ -297,8 +298,8 @@ function trashPut(kind, rec, extra) {
 }
 function trashList() {
   const T = (CATALOG.trash || []).slice().reverse();
-  const nm = x => x.kind === 'link' ? x.rec.name : x.kind === 'section' ? x.rec.name + (x.links && x.links.length ? ' (and its ' + x.links.length + ' links)' : '') : x.kind === 'term' ? x.rec.term : x.kind === 'keydate' ? x.rec.title : x.rec.text;
-  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Tasker', post: 'Announcement', keydate: 'Key date' };
+  const nm = x => x.kind === 'link' ? x.rec.name : x.kind === 'section' ? x.rec.name + (x.links && x.links.length ? ' (and its ' + x.links.length + ' links)' : '') : x.kind === 'term' ? x.rec.term : x.kind === 'keydate' ? x.rec.title : x.kind === 'tool' ? x.rec.name : x.rec.text;
+  const noun = { link: 'Link', section: 'Section', term: 'Term', notice: 'Tasker', post: 'Announcement', keydate: 'Key date', tool: 'Tool' };
   dlg('<header><h2 id="sdlgT">Recently deleted</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<p class="eh">Everything deleted in the last 90 days. Restore puts it back (save afterwards).</p>'
     + (T.length ? '<ul class="llist boxed">' + T.map(x => '<li class="lrow"><span class="lmain"><span class="cname nolink">' + esc(nm(x)) + '</span><small>' + esc(noun[x.kind] || x.kind) + ' · deleted by ' + esc(x.who) + ', ' + esc(new Date(x.t).toLocaleString()) + '</small></span>'
@@ -313,6 +314,7 @@ function restoreTrash(id) {
   if (x.kind === 'section') { if (!cats().some(k => k.id === x.rec.id)) CATALOG.categories.push(x.rec); (x.links || []).forEach(putLink); }
   if (x.kind === 'term' && !glossary().some(g => g.term.toLowerCase() === x.rec.term.toLowerCase())) CATALOG.glossary.push(x.rec);
   if (x.kind === 'notice') CATALOG.notices.push(x.rec);
+  if (x.kind === 'tool' && !(CATALOG.tools || []).some(t => t.id === x.rec.id)) CATALOG.tools = (CATALOG.tools || []).concat([x.rec]);
   if (x.kind === 'post' || x.kind === 'keydate') { const L = SIDE[x.kind].list; CATALOG[L] = (CATALOG[L] || []).concat([x.rec]); }
   CATALOG.trash.splice(i, 1);
   edKeep(); trashList(); toast('Restored (not saved yet)');
@@ -372,8 +374,40 @@ function linkForm(key, presetCat) {
   type.addEventListener('change', share); share();
 }
 // ---- a tool's link (ORBIT, APEX and the rest): typed here, kept in the file, winning over the tool list's own
-const toolName = id => ((DASH.tools || []).find(t => t.id === id) || { name: id }).name;
+const toolName = id => ((DASH.tools || []).find(t => t.id === id) || (CATALOG.tools || []).find(t => t.id === id && t.name) || { name: id }).name;
+// a tool added in the page (v1.19): its name, its link and a line about it; deleted to Recently deleted
+function addedToolForm(id) {
+  const o = id ? addedTools().find(x => x.id === id) : { name: '', url: '', about: '' }; if (!o) return;
+  dlg('<header><h2 id="sdlgT">' + (id ? 'Change ' + esc(o.name) : 'Add a tool') + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
+    + field('tName', 'Name', '<input id="tName" maxlength="60" value="' + esc(o.name) + '" placeholder="CCaR" autocomplete="off">')
+    + field('tUrl', 'Address', '<input id="tUrl" type="text" inputmode="url" spellcheck="false" maxlength="2000" placeholder="https://…" value="' + esc(o.url) + '" autocomplete="off">',
+      'Where it opens: ' + esc(LINK_HELP) + '. Leave it empty if it has no address yet.')
+    + field('tAbout', 'What it is for', '<input id="tAbout" maxlength="160" value="' + esc(o.about || '') + '" placeholder="optional: one line under the name" autocomplete="off">')
+    + '<p class="eh" id="tTry"></p><p class="eerr" id="tErr" role="alert"></p></div>'
+    + '<footer>' + (id ? '<button type="button" class="btn danger" data-e="delTool" data-k="' + esc(id) + '">Delete</button>' : '')
+    + '<span class="sp"></span><button type="button" class="btn" data-e="close">Cancel</button>'
+    + '<button type="button" class="btn pri" data-e="saveAdded" data-k="' + esc(id) + '">' + (id ? 'Save' : 'Add tool') + '</button></footer>', '#tName');
+  const u = document.getElementById('tUrl'), tr = document.getElementById('tTry');
+  const show = () => { const h = linkHref(u.value); tr.innerHTML = h ? '<a href="' + esc(h) + '" target="_blank" rel="noopener noreferrer">Try it</a> (opens in a new tab)' : ''; };
+  u.addEventListener('input', show); show();
+}
+function saveAdded(id) {
+  const name = document.getElementById('tName').value.trim(), url = document.getElementById('tUrl').value.trim(), about = document.getElementById('tAbout').value.trim(), err = document.getElementById('tErr');
+  if (!name) { err.textContent = 'Give the tool a name.'; document.getElementById('tName').focus(); return; }
+  if (tools().some(t => t.id !== id && t.name.toLowerCase() === name.toLowerCase())) { err.textContent = 'There is already a tool called ' + name + '.'; document.getElementById('tName').focus(); return; }
+  if (url && !linkOk(url)) { err.textContent = 'That address cannot be opened. Use ' + LINK_HELP + '.'; document.getElementById('tUrl').focus(); return; }
+  const rec = { id: id || slugId(name, new Set([...(DASH.tools || []), ...(CATALOG.tools || [])].map(x => x.id))), url, name, ...(about ? { about } : {}) };
+  const L = CATALOG.tools || [], i = L.findIndex(x => x.id === id);
+  CATALOG.tools = i >= 0 ? L.map((x, j) => j === i ? rec : x) : L.concat([rec]);
+  dlgClose(); edKeep(); toast('Tool ' + (id ? 'changed' : 'added') + ' (not saved yet)');
+}
+function delTool(id) {
+  const o = addedTools().find(x => x.id === id); if (!o) return;
+  trashPut('tool', o); CATALOG.tools = CATALOG.tools.filter(x => x.id !== id);
+  dlgClose(); edKeep(); toast('Deleted the tool “' + o.name + '”');
+}
 function toolForm(id) {
+  if (!(DASH.tools || []).some(x => x.id === id)) return addedToolForm(id);
   const t = (DASH.tools || []).find(x => x.id === id); if (!t) return;
   const o = (CATALOG.tools || []).find(x => x.id === id), cur = o ? o.url : t.url;
   dlg('<header><h2 id="sdlgT">Link to ' + esc(t.name) + '</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header>'
@@ -396,7 +430,8 @@ function saveTool(id, useDefault) {
     if (url && !linkOk(url)) { err.textContent = 'That address cannot be opened. Use ' + LINK_HELP + '.'; document.getElementById('tUrl').focus(); return; }
     if (url !== t.url) L.push({ id, url });   // the same as the tool list's own: nothing to keep
   }
-  CATALOG.tools = L.sort((a, b) => (DASH.tools || []).findIndex(x => x.id === a.id) - (DASH.tools || []).findIndex(x => x.id === b.id));
+  const at = x => { const i = (DASH.tools || []).findIndex(t => t.id === x.id); return i < 0 ? 1e6 : i; };   // added tools keep their order, after
+  CATALOG.tools = L.sort((a, b) => at(a) - at(b));
   dlgClose(); edKeep();
   toast('Link to ' + t.name + ' changed (not saved yet)');
 }
@@ -540,7 +575,7 @@ function importMerge(cat, dry) {
   const kds = (cat.keydates || []).filter(x => !(CATALOG.keydates || []).some(k => k.title.toLowerCase() === x.title.toLowerCase() && k.date === x.date));
   const n = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
   const tset0 = new Set((CATALOG.tools || []).map(x => x.id)), tn = (cat.tools || []).filter(x => !tset0.has(x.id)).length;
-  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'tasker'), n(posts.length, 'announcement'), n(kds.length, 'key date'), n(tn, 'tool link')].join(', ');
+  if (dry) return [n(links.length, 'link'), n(secs.length, 'section'), n(terms.length, 'term'), n(news.length, 'tasker'), n(posts.length, 'announcement'), n(kds.length, 'key date'), n(tn, 'tool')].join(', ');
   const ids = new Set(cats().map(k => k.id));
   for (const k of secs) { const nk = { ...k }; if (ids.has(nk.id)) nk.id = slugId(nk.name, ids); ids.add(nk.id); CATALOG.categories.push(nk); }
   // a link keeps its section by the section's NAME, which is what both copies agree on
@@ -575,7 +610,9 @@ function importReplace() {
   const ids = new Set(), trash = (CATALOG.trash || []).concat(c.trash || [], gone).filter(x => !ids.has(x.id) && ids.add(x.id));
   CATALOG = { meta: { ...c.meta }, categories: c.categories, items: c.items, notices: c.notices,
     // a file from before v1.14 has no announcements or key dates: this page's are kept rather than emptied
-    posts: (c.posts || []).length ? c.posts : (CATALOG.posts || []), keydates: (c.keydates || []).length ? c.keydates : (CATALOG.keydates || []), glossary: c.glossary, tools: c.tools, fixed: c.fixed,
+    posts: (c.posts || []).length ? c.posts : (CATALOG.posts || []), keydates: (c.keydates || []).length ? c.keydates : (CATALOG.keydates || []), glossary: c.glossary, fixed: c.fixed,
+    // a file from before v1.19 has no added tools: this page's (CCaR, from the start) are kept rather than lost
+    tools: (c.tools || []).some(x => x.name) ? c.tools : (c.tools || []).concat((CATALOG.tools || []).filter(x => x.name && !(c.tools || []).some(y => y.id === x.id))),
     trash, log: log.sort((a, x) => a.t.localeCompare(x.t)).slice(-LOG_MAX) };
   if (gone.length) setTimeout(() => toast(gone.length + ' link(s) the imported file did not have are in Recently deleted'), 2300);
   // what this page's file says it is stays as it is until it is saved: the version and stamp belong to the file written
@@ -629,6 +666,9 @@ const MAINT_HOOKS = {
         case 'saveLink': saveLink(k); break;
         case 'editTool': toolForm(k); break;
         case 'saveTool': saveTool(k, false); break;
+        case 'addTool': addedToolForm(''); break;
+        case 'saveAdded': saveAdded(k); break;
+        case 'delTool': delTool(k); break;
         case 'toolDefault': saveTool(k, true); break;
         case 'addSection': sectionForm(''); break;
         case 'editSection': sectionForm(sId); break;
@@ -716,9 +756,10 @@ const MAINT_HOOKS = {
     return '<button type="button" class="lic ed" data-e="editLink" data-k="' + esc(k) + '" title="Change" aria-label="Change ' + esc(c.name) + '">' + UI.edit + '</button>'
       + '<button type="button" class="lic ed danger" data-e="delLink" data-k="' + esc(k) + '" title="Delete" aria-label="Delete ' + esc(c.name) + '">' + UI.trash + '</button>';
   },
+  toolsAdd: () => ED.on ? ' <span class="nacts"><button type="button" class="btn sm" data-e="addTool">+ Tool</button></span>' : '',
   toolActs(t) {
     if (!ED.on) return '';
-    return '<button type="button" class="lic ed ttedit" data-e="editTool" data-k="' + esc(t.id) + '" title="Change the link" aria-label="Change the link to ' + esc(t.name) + '">' + UI.edit + '</button>';
+    return '<button type="button" class="lic ed ttedit" data-e="editTool" data-k="' + esc(t.id) + '" title="' + (t.added ? 'Change' : 'Change the link') + '" aria-label="' + (t.added ? 'Change ' : 'Change the link to ') + esc(t.name) + '">' + UI.edit + '</button>';
   },
   sectionActs(g) {
     if (!ED.on) return '';
@@ -738,7 +779,7 @@ const MAINT_HOOKS = {
   glossFoot: () => ED.on ? '<div class="addsec top"><button type="button" class="btn" data-e="addTerm">+ Add a term</button></div>' : '',
   termActs: g => ED.on ? ' <button type="button" class="lic ed" data-e="editTerm" data-t="' + esc(g.term) + '" aria-label="Change ' + esc(g.term) + '">' + UI.edit + '</button><button type="button" class="lic ed danger" data-e="delTerm" data-t="' + esc(g.term) + '" aria-label="Delete ' + esc(g.term) + '">' + UI.trash + '</button>' : '',
   // a new section joins the Everything tab; take the person there so they see it arrive
-  footNote: () => IS_MAINT() ? ' Tools are listed in src/tools.js; their links and the catalog are edited here, with Edit catalog.' : '',
+  footNote: () => IS_MAINT() ? ' Tools built here are listed in src/tools.js; their links, tools added with + Tool and the catalog are edited here, with Edit catalog.' : '',
 };
 
 

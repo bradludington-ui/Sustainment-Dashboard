@@ -92,7 +92,7 @@ ok((await q.$$eval('#main .lrow .cname', a => a.map(x => x.textContent))).includ
 await q.click('.tabs [data-tab="all"]'); await q.fill('#q', 'pay'); await q.press('#q', 'Enter');
 ok((await q.$$eval('#main .lrow .cname', a => a.map(x => x.textContent))).some(t => /myPay/.test(t)), 'search finds a link from Everything');
 await q.fill('#q', ''); await q.dispatchEvent('#q', 'input');
-ok(!(await q.$('.tabs [data-tab="tools"]')) && await q.$eval('#main .trow .ttile b', e => /^APEX/.test(e.textContent)) && !(await q.$('#main .feature')), 'one tool: no Tools tab and no banner; APEX is a slim tile in the Tools row');
+ok(!!(await q.$('.tabs [data-tab="tools"]')) && (await q.$$eval('#main .trow .ttile b', a => a.map(e => e.textContent.trim()))).join('|').match(/^APEX.*\|CCaR/) && !(await q.$('#main .feature')), 'two tools from the start: APEX and CCaR are slim tiles in the Tools row, with a Tools tab');
 await q.fill('#q', 'apex'); await q.press('#q', 'Enter');
 ok((await q.$$eval('#main .ttile b', a => a.map(x => x.textContent))).some(t => /APEX/.test(t)), 'search finds a tool');
 await q.fill('#q', ''); await q.dispatchEvent('#q', 'input');
@@ -390,7 +390,7 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await E.click('[data-e="saveTool"]');
   ok(await E.$eval('a.ttile[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the APEX tile opens the network path');
   const fileE = await save(E, null, D + 'fileE.html'), ce = linksIn(fileE);
-  ok(JSON.stringify(ce.tools) === JSON.stringify([{ id: 'apex', url: '\\\\srv01\\Budget Share\\APEX.html' }]), 'tool links: kept in the saved file, as typed', JSON.stringify(ce.tools));
+  ok(JSON.stringify(ce.tools.filter(x => !x.name)) === JSON.stringify([{ id: 'apex', url: '\\\\srv01\\Budget Share\\APEX.html' }]), 'tool links: kept in the saved file, as typed', JSON.stringify(ce.tools));
   ok(ce.log.some(x => /Eli Ford: changed the link to APEX|added the link to “APEX”/.test(x.who + ': ' + x.what)), 'tool links: the change log says who set the APEX link');
   // F opened the same copy before E saved and adds a link; she chooses E's file as the newest: E's APEX stays
   const F = await person('Fran Gale'); await F.goto('file://' + team0); await F.click('[data-e="toggle"]');
@@ -401,6 +401,29 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   const G = await person('Gus Hale'); await G.goto('file://' + D + 'fileF.html');
   ok(await G.$eval('a.ttile[data-open="apex"]', a => a.getAttribute('href')) === 'file://srv01/Budget%20Share/APEX.html', 'tool links: the saved file’s APEX tile opens the network path');
   ok(!/github/i.test(readFileSync(D + 'fileF.html', 'utf8')), 'tool links: the team copy still says nothing of GitHub');
+  // ADDED TOOLS (v1.19, Brad, 21 Dec 2026: "the option to add more to Tools ... CCaR"): + Tool while editing adds one with a
+  // name, a link and a line; CCaR is there from the start; it is changed, deleted to Recently deleted, restored and saved
+  const H = await person('Hal Ives'); await H.goto('file://' + team0);
+  ok(!(await H.$('[data-e="addTool"]')) && await H.$eval('.ttile.off', () => true), 'added tools: no + Tool until editing');
+  ok((await H.$$eval('#main .ttile b', a => a.map(x => x.textContent))).some(t => /CCaR/.test(t)), 'added tools: CCaR is offered from the start');
+  await H.click('[data-e="toggle"]'); await H.click('[data-e="addTool"]');
+  await H.click('[data-e="saveAdded"]');
+  ok(/name/.test(await H.$eval('#tErr', e => e.textContent)), 'added tools: a tool needs a name');
+  await H.fill('#tName', 'apex'); await H.click('[data-e="saveAdded"]');
+  ok(/already a tool/.test(await H.$eval('#tErr', e => e.textContent)), 'added tools: a name already in Tools is refused');
+  await H.fill('#tName', 'DEAMS'); await H.fill('#tUrl', 'https://deams.example.mil/'); await H.fill('#tAbout', 'Accounting <b>system</b>'); await H.click('[data-e="saveAdded"]');
+  ok(await H.$eval('a.ttile[data-open="deams"]', a => a.getAttribute('href') === 'https://deams.example.mil/' && /Accounting <b>system<\/b>/.test(a.textContent)), 'added tools: the new tile opens its link, its line drawn as text');
+  await H.click('[data-e="editTool"][data-k="ccar"]'); await H.fill('#tUrl', 'https://ccar.example.mil/'); await H.click('[data-e="saveAdded"]');
+  ok(await H.$eval('a.ttile[data-open="ccar"]', a => a.getAttribute('href')) === 'https://ccar.example.mil/', 'added tools: CCaR’s link is set in the page');
+  await H.click('[data-e="editTool"][data-k="deams"]'); await H.click('[data-e="delTool"]');
+  ok(!(await H.$('[data-open="deams"]')), 'added tools: Delete takes the tile away');
+  await H.click('[data-e="trash"]'); await H.click('#sdlg [data-e="restore"]'); await H.click('#sdlg [data-e="close"]');
+  ok(!!(await H.$('a.ttile[data-open="deams"]')), 'added tools: Recently deleted puts it back');
+  const ch = linksIn(await save(H, null, D + 'fileH.html')), byId = Object.fromEntries(ch.tools.map(x => [x.id, x]));
+  ok(byId.ccar && byId.ccar.url === 'https://ccar.example.mil/' && byId.deams && byId.deams.name === 'DEAMS', 'added tools: kept in the saved file', JSON.stringify(ch.tools));
+  ok(ch.log.some(x => /added tool “DEAMS”/.test(x.what)) && ch.log.some(x => /changed tool “CCaR”/.test(x.what)), 'added tools: the change log names them');
+  const I = await person('Ivy Jo'); await I.goto('file://' + D + 'fileH.html');
+  ok(await I.$eval('a.ttile[data-open="deams"]', a => a.getAttribute('href')) === 'https://deams.example.mil/' && !!(await I.$('.tabs [data-tab="tools"]')), 'added tools: the saved file opens with them, and the Tools tab');
 }
 // a long section shows 12 on Everything and a Show all button; its tab and search show every link
 {

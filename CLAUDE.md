@@ -87,6 +87,12 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
 - **Tools are slim tiles after the pins (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link").** v1.12's
   feature panel (`toolFeature`) is gone; every tool, one or many, is a `toolTile` in the Tools row. The Tools tab still
   shows only with two or more (`toolsTabOn()`).
+- **Tools can be added in the page (v1.19, Brad, 21 Dec 2026: "the option to add more to Tools ... CCaR").** A
+  `catalog.tools` entry WITH a `name` is a tool added in the page (`{id, url, name, about?}`, `addedTools()`); without one it
+  is the link set for a `tools.js` tool, and a name on a tools.js id is ignored. `tools()` lists tools.js's, then the added
+  ones (status Live, a letter icon). While editing, `+ Tool` (`toolsAdd` hook) and each added tile's pencil open
+  `addedToolForm` (name, address, a line; Delete goes to Recently deleted as kind `tool`). The change log names them
+  "tool"; Import carries them, and Replace from a file before v1.19 keeps this page's. CCaR is in the starter catalog.
 - **The layout is D** (Brad, 22 Nov 2026, from four mock-ups): a welcome band with the search and the tabs at its foot,
   pinned tiles, a slim tools row, then the catalog as section cards in columns. Tabs are buttons with `aria-pressed`,
   never ARIA tabs. `KIND` in app.js maps Files, Websites and Forms to link types; a section with `tab: true` is a tab.

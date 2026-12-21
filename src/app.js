@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.18';
+const VERSION = 'v1.19';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -78,7 +78,7 @@ const UI = {
   plus: glyph('<path d="M12 5v14M5 12h14"/>'),
   copy: glyph('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>'),
 };
-const iconOf = t => (ICONS[t.icon] || ICONS.grid)();
+const iconOf = t => t.added ? '<b class="tl" aria-hidden="true">' + esc((t.name.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase()) + '</b>' : (ICONS[t.icon] || ICONS.grid)();
 
 // ---- the catalog's file types. Office files open in their desktop app through Office's own link form
 // (ms-excel:ofe|u|<https address>), which also keeps them out of the browser's preview; "Browser" is the web version.
@@ -191,10 +191,14 @@ function normCatalog(raw) {
     if (!/^[a-z0-9-]{1,40}$/.test(id) || tids.has(id)) { if (id) fixed.push('a tool link for “' + id.slice(0, 40) + '” was listed twice or has no proper id, and was left out'); continue; }
     const url = str(t.url);
     if (url && !linkOk(url)) { fixed.push('the link set for the tool “' + id + '” cannot be opened and was set aside (' + url.slice(0, 80) + ')'); continue; }
-    tids.add(id); out.tools.push({ id, url });
+    // v1.19 (Brad, 21 Dec 2026: "the option to add more to Tools ... CCaR"): an entry with a name is a tool added in the
+    // page, {id, url, name, about}; without one it is the link set for a tool in the tool list. A name on a tool-list id is
+    // only that tool's link.
+    const nm = str(t.name).slice(0, 60), builtIn = (DASH.tools || []).some(x => x.id === id);
+    tids.add(id); out.tools.push(nm && !builtIn ? { id, url, name: nm, ...(str(t.about) ? { about: str(t.about).slice(0, 160) } : {}) } : { id, url });
   }
   // Recently deleted (90 days) and the change log: everyone's, carried in the file
-  out.trash = (raw && Array.isArray(raw.trash) ? raw.trash : []).filter(x => x && typeof x === 'object' && ['link', 'section', 'term', 'notice', 'post', 'keydate'].includes(x.kind) && x.rec && typeof x.rec === 'object' && str(x.id) && !isNaN(Date.parse(str(x.t))))
+  out.trash = (raw && Array.isArray(raw.trash) ? raw.trash : []).filter(x => x && typeof x === 'object' && ['link', 'section', 'term', 'notice', 'post', 'keydate', 'tool'].includes(x.kind) && x.rec && typeof x.rec === 'object' && str(x.id) && !isNaN(Date.parse(str(x.t))))
     .map(x => ({ id: str(x.id).slice(0, 60), t: str(x.t), who: str(x.who).slice(0, 60) || 'someone', kind: x.kind, rec: x.rec, ...(Array.isArray(x.links) ? { links: x.links } : {}) })).slice(-200);
   out.log = (raw && Array.isArray(raw.log) ? raw.log : []).filter(e => e && !isNaN(Date.parse(str(e.t))) && str(e.what))
     .map(e => ({ t: str(e.t), who: str(e.who).slice(0, 60) || 'someone', what: str(e.what).slice(0, 200) })).slice(-500);
@@ -250,7 +254,9 @@ const S = {
 const areas = () => DASH.areas || [];
 // a tool's link is the one this office set in the page (CATALOG.tools), else the one in the tool list
 const toolSet = id => (CATALOG.tools || []).find(x => x.id === id);
-const tools = () => (DASH.tools || []).map(t => { const o = toolSet(t.id); return o ? { ...t, url: o.url, urlSet: true } : { ...t }; });
+const addedTools = () => (CATALOG.tools || []).filter(x => x.name);
+const tools = () => (DASH.tools || []).map(t => { const o = toolSet(t.id); return o ? { ...t, url: o.url, urlSet: true } : { ...t }; })
+  .concat(addedTools().map(x => ({ id: x.id, name: x.name, tagline: x.about || '', status: 'live', area: 'added', url: x.url, urlSet: true, added: true })));
 const areaOf = t => areas().find(a => a.id === t.area);
 const cats = () => CATALOG.categories || [];
 const citems = () => (CATALOG.items || []).slice();
@@ -539,7 +545,7 @@ function mainHtml() {
   // Everything
   const T = tools().slice().sort(byStatus);
   // the tools as slim tiles after the pins, however many (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link")
-  const row = T.length ? '<h2 class="sh">Tools' + (toolsTabOn() ? '<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small>' : '') + '</h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>' : '';
+  const row = T.length || editing() ? '<h2 class="sh">Tools' + HOOK('toolsAdd') + (toolsTabOn() && !editing() ? '<small><button type="button" class="lnk" data-tab="tools">all tools ›</button></small>' : '') + '</h2><div class="trow">' + T.map(t => editing() ? '<div class="ttw">' + toolTile(t) + HOOK('toolActs', t) + '</div>' : toolTile(t)).join('') + '</div>' : '';
   return newsHtml() + recentHtml() + pinnedHtml() + row
     + '<h2 class="sh">Catalog<small>' + cats().length + ' sections · ' + citems().length + ' links</small></h2>'
     + (catalogCards(citems(), { cap: true }) || '<div class="empty">No links yet.</div>') + (editing() ? HOOK('catalogFoot') : '');

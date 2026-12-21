@@ -207,6 +207,7 @@ a.ftile:hover{transform:translateY(-2px);box-shadow:var(--shadowUp)}
   box-shadow:var(--shadow);color:var(--sink);text-decoration:none;transition:transform .15s,box-shadow .15s}
 a.ttile:hover{transform:translateY(-2px);box-shadow:var(--shadowUp)}
 .ttile.off{border-style:dashed;border-top-style:solid;box-shadow:none}
+.ico .tl{font-size:20px;font-weight:800;line-height:1}
 .ico.sm{width:40px;height:40px;border-radius:10px}.ico.sm svg{width:26px;height:26px}
 .tt{min-width:0}.tt b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px}.tt small{display:block;color:var(--smut);font-size:12.5px}
 .tt .st{margin-left:0;font-size:11px;padding:0 8px}
