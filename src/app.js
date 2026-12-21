@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.19';
+const VERSION = 'v1.20';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -492,13 +492,22 @@ const completed = () => (CATALOG.notices || []).filter(n => n.done).sort((a, b) 
 const doneRow = (n, cls) => '<li class="' + cls + '"><input type="checkbox" class="tdone" data-e="doneNews" data-k="' + esc(n.id) + '" checked aria-label="Completed: ' + esc(n.text) + '" title="Untick to reopen">'
   + '<span class="ldate dn">' + esc(dateTxt(n.done)) + '</span><span class="ttl">' + esc(n.text) + '</span>'
   + '<small class="dmeta">due ' + esc(dateTxt(n.date)) + (n.doneBy ? ' · ' + esc(n.doneBy) : '') + '</small>';
+// a scrolling list is as tall as its first six rows, measured, so a row that wraps on a narrow screen is still whole
+const LIST_ROWS = 6;
+function fitLists() {
+  document.querySelectorAll('.ncard .scroll').forEach(u => {
+    const li = u.firstElementChild ? u.firstElementChild.children : [];
+    u.style.maxHeight = li.length > LIST_ROWS ? (li[LIST_ROWS].offsetTop - li[0].offsetTop) + 'px' : '';
+    u.classList.toggle('more', li.length > LIST_ROWS);
+  });
+}
 function newsHtml() {
   const now = today(), tasks = taskers(), done = completed();
   // beside it, announcements (newest first) and key dates (soonest first, from today); while editing, all of them,
   // a key date already passed included, so it can be changed or deleted
   const ed = editing();
   const posts = (CATALOG.posts || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, ed ? 999 : 5);
-  const kds = (CATALOG.keydates || []).filter(k => ed || k.date >= now).sort((a, b) => a.date.localeCompare(b.date)).slice(0, ed ? 999 : 6);
+  const kds = (CATALOG.keydates || []).filter(k => ed || k.date >= now).sort((a, b) => a.date.localeCompare(b.date));
   if (!tasks.length && !done.length && !posts.length && !kds.length && !ed) return '';
   const trow = n => {
     const late = n.date < now, td = n.date === now;
@@ -511,12 +520,17 @@ function newsHtml() {
   const days = d => { const a = new Date(now + 'T12:00:00'), b = new Date(d + 'T12:00:00'), n = Math.round((b - a) / 864e5); return n < 0 ? 'Passed' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; };
   const prow = n => '<li class="post"><span class="ldate">' + esc(dateTxt(n.date)) + '</span>' + (n.url ? '<a href="' + esc(linkHref(n.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(n.text) + '</a>' : '<span class="ttl">' + esc(n.text) + '</span>') + HOOK('listActs', 'post', n) + '</li>';
   const krow = k => '<li class="kd' + (k.date < now ? ' past' : k.date === now ? ' today' : '') + '"><span class="ldate up">' + esc(dateTxt(k.date)) + '</span><span class="ttl">' + esc(k.title) + '</span><small class="kin">' + days(k.date) + '</small>' + HOOK('listActs', 'keydate', k) + '</li>';
-  return '<div class="news"><div class="nmain"><section class="ncard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
-    + (tasks.length ? '<ul>' + tasks.map(trow).join('') + '</ul>' : '<p class="sempty">' + (done.length ? 'Nothing open.' : 'No taskers.') + (ed ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
+  // v1.20 (Brad, 21 Dec 2026: "just show the first 6 and make it scrollable"): the tracker, Recently completed and Key
+  // dates hold every row, in a box six rows tall that scrolls; fitLists() sets the height from the rows as drawn
+  const sl = (label, rows) => '<div class="scroll" tabindex="0" role="region" aria-label="' + esc(label) + '"><ul>' + rows + '</ul></div>';
+  // v1.20 (Brad, 21 Dec 2026, layout G4): Announcements a slim bar across the top, then the tracker, Recently completed
+  // and Key dates side by side, one height each row, so no column runs out before the other and leaves a hole
+  return '<div class="news"><section class="ncard nann" id="annCard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
+    + '<div class="ncols"><section class="ncard" id="taskCard"><h2>Action tracker' + (tasks.length ? '<small>' + tasks.length + ' open · soonest due first</small>' : '') + HOOK('newsActs') + '</h2>'
+    + (tasks.length ? sl('Action tracker', tasks.map(trow).join('')) : '<p class="sempty">' + (done.length ? 'Nothing open.' : 'No taskers.') + (ed ? '' : ' Edit links › + Tasker adds one.') + '</p>') + '</section>'
     + '<section class="ncard" id="doneCard"><h2>Recently completed' + (done.length ? '<small>' + done.length + ' completed</small><button type="button" class="btn sm" data-e="allDone">See all</button>' : '') + '</h2>'
-    + (done.length ? '<ul>' + done.slice(0, 5).map(n => doneRow(n, 'task done') + HOOK('taskActs', n) + '</li>').join('') + '</ul>' : '<p class="sempty">Tick a tasker done and it moves here, the latest on top.</p>') + '</section></div>'
-    + '<div class="nside"><section class="ncard"><h2>Announcements' + HOOK('listAdd', 'post') + '</h2>' + (posts.length ? '<ul>' + posts.map(prow).join('') + '</ul>' : '<p class="sempty">No announcements.</p>') + '</section>'
-    + '<section class="ncard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? '<ul>' + kds.map(krow).join('') + '</ul>' : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
+    + (done.length ? sl('Recently completed', done.map(n => doneRow(n, 'task done') + HOOK('taskActs', n) + '</li>').join('')) : '<p class="sempty">Tick a tasker done and it moves here, the latest on top.</p>') + '</section>'
+    + '<section class="ncard" id="kdCard"><h2>Key dates' + (kds.length && !ed ? '<small>soonest first</small>' : '') + HOOK('listAdd', 'keydate') + '</h2>' + (kds.length ? sl('Key dates', kds.map(krow).join('')) : '<p class="sempty">No key dates ahead.</p>') + '</section></div></div>';
 }
 function glossHtml(list) {
   const sorted = list.slice().sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: 'base' }));
@@ -567,6 +581,7 @@ function draw() {
     + '<b>This is a downloaded copy</b>' + (up ? ', links as of ' + esc(up) : '') + '. Open it from Teams for the latest.</span>' : '';
   const main = document.getElementById('main');
   main.innerHTML = mainHtml() + '<footer class="foot">This page holds no data: it is a list of links. Pins and recently opened are kept in your browser only.' + HOOK('footNote') + ' <span class="ver">Sustainment Dashboard ' + VERSION + '</span></footer>';
+  fitLists();
   if (noHover()) main.querySelectorAll('.lmore:empty').forEach(m => { const c = citems().find(x => ckey(x) === m.dataset.k); if (c) m.innerHTML = lmoreHtml(c, m.dataset.k); });
 }
 
@@ -646,6 +661,7 @@ function boot() {
     + '<dialog class="sdlg" id="hdlg" aria-labelledby="hdlgT"></dialog>'
     + '<dialog class="sdlg" id="sdlg" aria-labelledby="sdlgT"></dialog>';
   HOOK('init');
+  let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(fitLists); });
   const q = document.getElementById('q');
   // search after a short pause in typing, so a fast typist is not made to wait for every letter's redraw
   let qT = 0;

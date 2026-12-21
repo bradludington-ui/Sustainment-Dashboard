@@ -218,18 +218,18 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await h.click('.news li.task:has(.ttl:text-is("Summit slide updates")) [data-e="editNews"]'); await h.fill('#nDate', iso(3)); await h.click('[data-e="saveNews"]');
   ok((await h.$$eval('.news li.task .ttl', a => a.map(x => x.textContent)))[1] === 'Summit slide updates', 'a changed due date moves the tasker to its place');
   // Recently completed (v1.16): ticking moves it under the tracker, latest on top; See all lists every one ever completed
-  await h.click('#main .news .nmain .ncard:first-child li.task:has(.ttl:text-is("Late data call")) .tdone');
-  ok(!(await h.$$eval('.nmain .ncard:first-child li .ttl', a => a.map(x => x.textContent))).includes('Late data call') && /2 open/.test(await h.$eval('.news h2', e => e.textContent)), 'ticking done takes a tasker out of the tracker and its open count');
+  await h.click('#taskCard li.task:has(.ttl:text-is("Late data call")) .tdone');
+  ok(!(await h.$$eval('#taskCard li .ttl', a => a.map(x => x.textContent))).includes('Late data call') && /2 open/.test(await h.$eval('#taskCard h2', e => e.textContent)), 'ticking done takes a tasker out of the tracker and its open count');
   ok(await h.$eval('#doneCard li.done', e => /Late data call/.test(e.textContent) && /due /.test(e.textContent)), 'it shows in Recently completed, with its due date');
   ok(await h.$eval('#doneCard li.done .tdone', e => e.checked && document.activeElement === e), 'the box stays ticked and keeps the keyboard');
   await new Promise(r => setTimeout(r, 15));
-  await h.click('.nmain .ncard:first-child li.task:has(.ttl:text-is("Summit slide updates")) .tdone');
+  await h.click('#taskCard li.task:has(.ttl:text-is("Summit slide updates")) .tdone');
   ok(JSON.stringify(await h.$$eval('#doneCard li .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Summit slide updates', 'Late data call']), 'the most recently completed is on top');
   await h.click('#doneCard [data-e="allDone"]');
   ok(JSON.stringify(await h.$$eval('.donelist li .ttl', a => a.map(x => x.textContent))) === JSON.stringify(['Summit slide updates', 'Late data call']), 'See all lists every completed tasker, latest first');
   await h.fill('#doneQ', 'late'); ok(/1 of 2/.test(await h.$eval('#doneN', e => e.textContent)) && await h.$$eval('.donelist li:not([hidden])', a => a.length) === 1, 'See all filters as you type');
   await h.click('.donelist li:has(.ttl:text-is("Late data call")) .tdone');
-  ok(await h.$$eval('.donelist li', a => a.length) === 1 && (await h.$$eval('.nmain .ncard:first-child li .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'unticking in See all reopens it into the tracker');
+  ok(await h.$$eval('.donelist li', a => a.length) === 1 && (await h.$$eval('#taskCard li .ttl', a => a.map(x => x.textContent))).includes('Late data call'), 'unticking in See all reopens it into the tracker');
   await h.click('#sdlg [data-e="close"]');
   // announcements and key dates (v1.14)
   await h.evaluate(() => { CATALOG.keydates = []; draw(); });   // the starting quarter ends would depend on today
@@ -424,6 +424,27 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   ok(ch.log.some(x => /added tool “DEAMS”/.test(x.what)) && ch.log.some(x => /changed tool “CCaR”/.test(x.what)), 'added tools: the change log names them');
   const I = await person('Ivy Jo'); await I.goto('file://' + D + 'fileH.html');
   ok(await I.$eval('a.ttile[data-open="deams"]', a => a.getAttribute('href')) === 'https://deams.example.mil/' && !!(await I.$('.tabs [data-tab="tools"]')), 'added tools: the saved file opens with them, and the Tools tab');
+}
+// v1.20 (Brad, 21 Dec 2026): the action tracker, Recently completed and Key dates hold every row, six showing, and scroll
+{
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  const lists = readFileSync(ROOT + 'sustainment-dashboard.html', 'utf8').replace(/(<script id="catData" type="application\/json">)([\s\S]*?)(<\/script>)/, (m, a, j, z) => {
+    const c = JSON.parse(j);
+    c.notices = Array.from({ length: 10 }, (_, i) => ({ id: 'n' + i, text: 'Tasker ' + i, date: d(i + 1) })).concat(Array.from({ length: 9 }, (_, i) => ({ id: 'c' + i, text: 'Closed ' + i, date: d(-i), done: d(-i), doneT: d(-i) + 'T09:00:00Z' })));
+    c.keydates = Array.from({ length: 4 }, (_, i) => ({ id: 'k' + i, title: 'Date ' + i, date: d(i + 2) }));
+    return a + JSON.stringify(c).replace(/</g, '\\u003c') + z; });
+  writeFileSync(D + 'lists.html', lists);
+  const ctx8 = await b.newContext(); const l = await ctx8.newPage(); l.on('pageerror', e => errs.push('lists: ' + e.message));
+  await l.goto('file://' + D + 'lists.html');
+  const box = sel => l.$eval(sel, u => { const li = u.querySelectorAll(':scope > ul > li'); return { n: li.length, h: u.clientHeight, sh: u.scrollHeight, six: li.length > 6 ? li[6].offsetTop - li[0].offsetTop : 0 }; });
+  const t = await box('#taskCard .scroll'), c = await box('#doneCard .scroll'), k = await box('#kdCard .scroll');
+  ok(t.n === 10 && Math.abs(t.h - t.six) <= 1 && t.sh > t.h, 'the action tracker holds all 10 taskers, six showing, and scrolls', JSON.stringify(t));
+  ok(c.n === 9 && Math.abs(c.h - c.six) <= 1 && c.sh > c.h, 'Recently completed holds all 9, six showing, and scrolls', JSON.stringify(c));
+  ok(k.n === 4 && k.sh === k.h, 'Key dates with four rows do not scroll', JSON.stringify(k));
+  await l.setViewportSize({ width: 420, height: 900 });
+  const t2 = await box('#taskCard .scroll');
+  ok(Math.abs(t2.h - t2.six) <= 1, 'on a phone the list is still six whole rows tall', JSON.stringify(t2));
+  await ctx8.close();
 }
 // a long section shows 12 on Everything and a Show all button; its tab and search show every link
 {

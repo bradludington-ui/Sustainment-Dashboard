@@ -296,6 +296,10 @@ a.tpill[href^="#"] svg{color:#a36a00}
 .ncard h2 small{margin-left:auto;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--smut)}
 .ncard .nacts{display:flex;gap:6px;letter-spacing:0;text-transform:none}
 .ncard ul{list-style:none;margin:0;padding:0}
+.ncard .scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ncard .scroll > ul{position:relative}
+.ncard .scroll.more{padding-right:4px;border-bottom:1px solid #edf0f4}
+.ncard .scroll:focus-visible{outline:3px solid #8fc1ec;outline-offset:2px;border-radius:6px}
 .ncard li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 0;border-top:1px solid #edf0f4}
 .ncard li:first-child{border-top:0}
 .ncard li a{color:var(--slink);font-weight:700}
@@ -369,20 +373,24 @@ ol.steps li{margin:0 0 8px}
 .ncard li.done .ldate{background:var(--spanel);color:var(--smut)}
 .ncard li.done .flag{color:var(--green);background:var(--greenBg);border-color:var(--green)}
 
-/* v1.14: the action tracker on the left; announcements and key dates stacked on the right */
-.news{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
-.nside{display:grid;gap:16px;min-width:0}
+/* v1.20 (G4): Announcements a slim bar across the top; the tracker, Recently completed and Key dates side by side */
+.news{grid-template-columns:minmax(0,1fr)}
+.nann{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding:10px 16px}
+.nann h2{margin:0}
+.nann ul{flex:1;min-width:min(100%,320px)}
+.nann .sempty{padding:0}
+.ncols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;min-width:0}
+@media (max-width:1150px){.ncols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ncard li.kd .kin{color:var(--smut)}
 .ncard li.kd.today .kin{color:var(--ochre);font-weight:700}
 .ncard li.kd.past{opacity:1}.ncard li.kd.past .ttl{color:var(--smut)}
 .ncard li.kd .tacts,.ncard li.post .tacts{margin-left:auto}
 .ncard li.kd .kin + .tacts{margin-left:4px}
 .ncard li.post a,.ncard li.post .ttl{font-weight:600}
-@media (max-width:900px){.news{grid-template-columns:1fr}}
+@media (max-width:760px){.ncols{grid-template-columns:1fr}}
 .ncard li.kd .ldate,.ncard li.post .ldate{min-width:84px;text-align:center;box-sizing:border-box}
 
 /* v1.16: Recently completed, under the tracker */
-.nmain{display:grid;gap:16px;min-width:0}
 .ncard li.done .ldate.dn{background:var(--greenBg);color:var(--green)}
 .ncard li.done .ttl{text-decoration:none;color:var(--sink);font-weight:500}
 .ncard li.done .dmeta{margin-left:auto;color:var(--smut);font-size:12px}

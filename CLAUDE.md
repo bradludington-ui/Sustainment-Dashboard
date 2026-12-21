@@ -84,6 +84,12 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   (`#maintBar`) is hidden until editing or unsaved changes. What a save did (saved, downloaded, could not write, team copy
   written) goes through `note()` into `#sysMsg` beside the dashboard's name and stays until ✕ or the next one; every other
   message is still a `toast()`. The downloaded-copy note (`#staleNote`) is a pill there too, its long reason in its title.
+- **The tracker row is G4 and its lists scroll (v1.20, Brad, 21 Dec 2026: "just show the first 6 and make it scrollable";
+  "huge gaps").** Announcements is a slim bar across the top (`#annCard.nann`); under it `.ncols` holds the Action tracker
+  (`#taskCard`), Recently completed (`#doneCard`) and Key dates (`#kdCard`) side by side (two columns below 1150px, one below
+  760px), stretched to one height, so a short column never leaves a grey hole. Those three lists hold every row inside
+  `.scroll` (a focusable `role=region` wrapping the `ul`), and `fitLists()` sets its height to the first six rows as drawn,
+  after every draw and on resize. Recently completed no longer stops at five; See all still lists everything with a filter.
 - **Tools are slim tiles after the pins (v1.15, Brad, 21 Dec 2026: "Remove APEX as a big banner link").** v1.12's
   feature panel (`toolFeature`) is gone; every tool, one or many, is a `toolTile` in the Tools row. The Tools tab still
   shows only with two or more (`toolsTabOn()`).
