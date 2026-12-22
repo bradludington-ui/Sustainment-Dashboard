@@ -67,7 +67,7 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   deleted and Import carry it unchanged. `taskers()` sorts soonest due first; past due says Overdue (colour AND word).
   The done box (`doneNews`, every copy, no Edit links needed; it asks the name once for the log) stores `done` (the day),
   `doneT` (when) and `doneBy`, and moves the tasker to **Recently completed** under the tracker (v1.16, Brad, 21 Dec 2026),
-  latest on top (`completed()`), five shown; **See all** (`allDone`) lists every tasker ever completed, with a filter.
+  latest on top (`completed()`), six showing and the rest by scrolling (v1.20); **See all** (`allDone`) lists every tasker ever completed, with a filter.
   Completed taskers are kept for good (no Clear done); untick reopens. An older file's `until` and `url` are kept but
   not offered.
 - **Announcements and Key dates sit beside the tracker (v1.14, Brad, 21 Dec 2026, in place of Coming up).** Two catalog
@@ -145,6 +145,9 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
     as of the last edit, for the bar.
   - **A CSS rule whose first line is deleted swallows the rule after it** (the parser reads the leftover as a selector):
     after removing CSS, check the rules still exist (`document.styleSheets`), as the review did.
+- **Help says how to sync (v1.22, Brad, 22 Dec 2026: "Add it to the help button").** "Is there an easier way to save?" in
+  `openHelp()` is the step-by-step for syncing the Teams folder and the four things that get in the way. Keep it in step
+  with how Save works: a change to the first Save, the browsers it writes in, or Import's button names changes it too.
 - **`npm test`** drives the page in Chromium end to end (`tools/editor-test.mjs`); run it with `npm run check` before a
   commit that touches app.js, edit.js or maint.js.
 - Check appearance with `npm run shoot` at 1440, 1366 and a phone width (420) before calling a change done
