@@ -129,6 +129,22 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   draw), Everything shows a long section's first `CARD_CAP` links with Show all (its tab and search show all), and the
   search waits for a pause in typing (Enter answers at once). Opening went 1.2 s → 0.5 s, editing 1.0 s → 0.2 s,
   starring 0.7 s → 0.2 s. Tried and undone: one shared icon `<use>`d by every row made layout slower. Measure first.
+- **The code review (v1.21, Brad, 22 Dec 2026: "build v1.21 with all of it").** Rules it left:
+  - **An id is at most 40 characters.** `slug()` (app.js) makes one from a name and `slugId()` (edit.js) a new one that is
+    not taken; a v1.20 file's longer tool id is shortened on opening, never dropped.
+  - **The merge and the change log walk one table, `PARTS`** (edit.js). A new part of the catalog goes in it, and in
+    `normCatalog`, `catOut`, Recently deleted and Import. Two different things added on both sides under one key (names that
+    slug alike, "O&M Tool" and "O-M Tool") are both kept, the second under a new id; a section takes its links with it.
+  - **Import › Replace sends everything this page has and the file has not to Recently deleted**, every kind. Whether a file
+    is too old to carry a part is read from `meta.version` (`verBefore`), never from the part being empty.
+  - **Restore always puts a thing back**, under a new id where its own is taken; only a term waits while its term is in use.
+  - **A tool added in the page whose id the tool list later takes** keeps its name under a new id (`normCatalog`).
+  - **Save remembers its file per page address** (`pageFileKey`), so a Downloads copy never writes over the synced one.
+  - **Per-draw lookups** (`linkByKey`, `pins`, `pinSet`, `tools`) are worked out once and forgotten at the top of `draw()`;
+    code that changes the catalog redraws (`edKeep`), so none of them is read stale. `ED.sig` is the catalog's signature
+    as of the last edit, for the bar.
+  - **A CSS rule whose first line is deleted swallows the rule after it** (the parser reads the leftover as a selector):
+    after removing CSS, check the rules still exist (`document.styleSheets`), as the review did.
 - **`npm test`** drives the page in Chromium end to end (`tools/editor-test.mjs`); run it with `npm run check` before a
   commit that touches app.js, edit.js or maint.js.
 - Check appearance with `npm run shoot` at 1440, 1366 and a phone width (420) before calling a change done

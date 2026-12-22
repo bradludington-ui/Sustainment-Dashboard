@@ -8,8 +8,8 @@
 // src/sources.js and src/maint.js added: a Settings gear and the GitHub download links. The links are left OUT of the team copy, never
 // hidden in it, because anything in a file can be read with View Source. tools/check.mjs fails if one gets in.
 //
-// src/shell.html has three markers: /*@CSS@*/ takes src/style.css, /*@JS@*/ takes src/tools.js, src/catalog.js then src/app.js, and
-// /*@FAVICON@*/ takes the hub's mark as a data: address. Nothing else is changed. One file, because it is opened from
+// src/shell.html has four markers: /*@CSS@*/ takes src/style.css, /*@JS@*/ takes the files in JS_FILES in that order,
+// /*@CATALOG@*/ takes the starting catalog (src/catalog.js) as the page's data block, and /*@FAVICON@*/ takes the hub's mark as a data: address. Nothing else is changed. One file, because it is opened from
 // Teams by downloading it: a page that needed a second file beside it would open broken.
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

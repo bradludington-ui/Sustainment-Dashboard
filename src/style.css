@@ -7,7 +7,7 @@
   --acc:#25394d; --onAcc:#eaf0f6; --accHover:#3a536c;
   --card:#f5f7fa; --cardLine:#b9c2ce;
   --green:#00753a; --greenBg:#dcefe3; --ochre:#7a4a08; --ochreBg:#f3e6cf; --plan:#46505e; --planBg:#dde2e8;
-  --a-plan:#055795; --a-exec:#2f6f4f; --a-contracts:#7a4a08; --a-other:#627185;
+  --a-exec:#2f6f4f; --a-other:#627185;
   --r:12px; --shadow:0 1px 2px rgba(24,32,41,.12),0 2px 8px rgba(24,32,41,.08);
   --shadowUp:0 4px 10px rgba(24,32,41,.16),0 10px 24px rgba(24,32,41,.12);
 }
@@ -25,15 +25,8 @@ button,input{font:inherit;color:inherit}
 header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 28px}
 .brand{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
 .brand svg{width:34px;height:34px;flex:none;color:var(--sink);--mark-accent:var(--steal)}
-  padding:3px 7px;border:1px solid var(--sline);border-radius:5px;background:var(--spanel);color:var(--smut)}
 
-  border-radius:0 var(--r) var(--r) 0;max-height:calc(100vh - 90px);overflow-y:auto}
-  background:none;color:var(--onAcc);text-align:left;cursor:pointer}
 main:focus{outline:none}
-
-  border-radius:var(--r);background:linear-gradient(120deg,var(--acc) 0%,#2f4b66 60%,#355a7d 100%);color:var(--onAcc);box-shadow:var(--shadow)}
-.hero h2{margin:0 0 4px;font-size:24px;font-weight:700;color:#fff}
-.hero p{margin:0;color:#cfdae6;max-width:60ch}
 
 /* the status filter */
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
@@ -81,7 +74,6 @@ section.area > header p{margin:0;color:var(--smut);font-size:13px}
 .hint{font-size:12px;color:var(--smut)}
 mark{background:#fff0b3;color:inherit;border-radius:2px;padding:0 1px}
 
-  border:1px solid var(--cardLine);color:var(--sink);text-decoration:none;font-weight:600}
 .empty{margin:28px 0;padding:24px;border:2px dashed var(--sline);border-radius:var(--r);text-align:center;color:var(--smut)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;padding:8px 16px;border-radius:8px;background:var(--acc);color:var(--onAcc);
   box-shadow:var(--shadowUp);font-weight:600}
@@ -95,7 +87,6 @@ footer.foot{margin:28px 0 0;padding-top:10px;border-top:1px solid var(--sline);c
 .gear{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--sedge);border-radius:999px;background:#fff;cursor:pointer;font-weight:600}
 .gear:hover{background:var(--ssel)}
 .gear svg{width:18px;height:18px}
-.maint{padding:4px 20px;background:var(--ochreBg);border-bottom:1px solid var(--ochre);color:#5c3706;font-size:13px;font-weight:700}
 .sdlg{width:min(860px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--sedge);border-radius:var(--r);background:var(--spanel);color:var(--sink);box-shadow:var(--shadowUp)}
 .sdlg::backdrop{background:rgba(24,32,41,.45)}
 .sdlg-in > header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--acc);color:var(--onAcc)}
@@ -115,8 +106,6 @@ footer.foot{margin:28px 0 0;padding-top:10px;border-top:1px solid var(--sline);c
 @media (max-width:640px){.srow{grid-template-columns:46px 1fr}.srow > :nth-child(3),.spath{grid-column:1 / -1}.gear span{display:none}}
 
 /* the catalog: dense rows, a file-type tile, the actions at the right */
-.t-excel{background:#1d6f42}.t-powerpoint{background:#b7472a}.t-word{background:#2b579a}.t-pdf{background:#8c1d3f;font-size:10px}
-.t-sharepoint{background:#036c70}.t-teams{background:#4b53bc}.t-folder{background:#627185}.t-web{background:var(--steal)}
 .btn.sm{min-height:30px;padding:4px 11px;font-size:13px}
 
 /* the maintainer bar and the catalog editor (maintainer copy only; the team copy never draws them) */
@@ -152,7 +141,7 @@ footer.foot{margin:28px 0 0;padding-top:10px;border-top:1px solid var(--sline);c
 header.top .tr{margin-left:auto;display:flex;align-items:center;gap:8px}
 .tpill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border-radius:999px;background:var(--sbg2);border:1px solid var(--sline);color:var(--sink);text-decoration:none;font-size:13px}
 .tpill:hover{background:var(--ssel)}
-.tpill svg{width:14px;height:14px;color:#a36a00}
+.tpill svg{width:14px;height:14px;color:var(--smut)}
 .hero2{position:relative;overflow:hidden;margin:0 28px;padding:16px 24px 0;border-radius:18px;color:var(--onAcc);
   background:radial-gradient(circle at 85% 0%,#3b6a94 0%,var(--acc) 58%);box-shadow:var(--shadow)}
 /* v1.17 (Brad, 21 Dec 2026): a slim band -- the name and motto beside the search -- and the F-35 from Brad's photo, cut out and
@@ -232,11 +221,10 @@ a.ttile:hover{transform:translateY(-2px);box-shadow:var(--shadowUp)}
 a.cname:hover{text-decoration:underline}
 .cname.nolink{color:var(--sink)}
 .lmain small{color:var(--smut);font-size:12px;overflow-wrap:anywhere}
-.lacts{display:flex;align-items:center;gap:2px;flex:none}
+.lacts{position:relative;display:flex;align-items:center;gap:2px;flex:none}
 /* Browser, Copy link and the report flag sit OVER the row, beside the star, and show on hover or when the keyboard
    reaches them. They take no room and never move anything: a version that widened on hover rewrapped the name, the
    columns rebalanced, and the cards jumped under the pointer (npm test caught it as a click that could never land). */
-.lacts{position:relative}
 .lmore{position:absolute;right:100%;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:2px;padding:2px 4px;border-radius:8px;
   background:#f2f5f9;box-shadow:-10px 0 8px -4px #f2f5f9;opacity:0;pointer-events:none}
 .lrow:hover .lmore,.lrow:focus-within .lmore{opacity:1;pointer-events:auto}
@@ -288,9 +276,8 @@ a.cname:hover{text-decoration:underline}
 .sysmsg .x:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .tpill.on{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}
 button.tpill{font:inherit;font-size:13px;cursor:pointer}
-.tpill svg{color:var(--smut)}
 a.tpill[href^="#"] svg{color:#a36a00}
-.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin:20px 0 0}
+.news{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:20px 0 0}
 .ncard{padding:12px 16px 10px;border-radius:14px;background:#fff;border:1px solid var(--cardLine);box-shadow:var(--shadow)}
 .ncard h2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
 .ncard h2 small{margin-left:auto;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--smut)}
@@ -356,7 +343,6 @@ ol.steps li{margin:0 0 8px}
 .smore:hover{background:var(--ssel)}
 .smore:focus-visible{outline-offset:-3px}
 
-
 /* the action tracker: soonest due first; past due in red AND the word Overdue; the pencil and bin only while editing */
 .ncard li.task{align-items:center}
 .ncard li.task .ttl{font-weight:600}
@@ -369,12 +355,8 @@ ol.steps li{margin:0 0 8px}
 .ncard li.task .flag + .tacts{margin-left:4px}
 .ncard li.task .ldate{min-width:84px;text-align:center;box-sizing:border-box}
 .ncard li.task .tdone{flex:none;width:18px;height:18px;margin:0;accent-color:var(--acc);cursor:pointer}
-.ncard li.done .ttl,.ncard li.done a{text-decoration:line-through;color:var(--smut);font-weight:400}
-.ncard li.done .ldate{background:var(--spanel);color:var(--smut)}
-.ncard li.done .flag{color:var(--green);background:var(--greenBg);border-color:var(--green)}
 
 /* v1.20 (G4): Announcements a slim bar across the top; the tracker, Recently completed and Key dates side by side */
-.news{grid-template-columns:minmax(0,1fr)}
 .nann{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding:10px 16px}
 .nann h2{margin:0}
 .nann ul{flex:1;min-width:min(100%,320px)}
@@ -392,7 +374,7 @@ ol.steps li{margin:0 0 8px}
 
 /* v1.16: Recently completed, under the tracker */
 .ncard li.done .ldate.dn{background:var(--greenBg);color:var(--green)}
-.ncard li.done .ttl{text-decoration:none;color:var(--sink);font-weight:500}
+.ncard li.done .ttl{color:var(--sink);font-weight:500}
 .ncard li.done .dmeta{margin-left:auto;color:var(--smut);font-size:12px}
 .ncard li.done .dmeta + .tacts{margin-left:4px}
 .ncard h2 .btn.sm{letter-spacing:0;text-transform:none}

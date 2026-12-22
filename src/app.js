@@ -1,18 +1,32 @@
 'use strict';
-// Sustainment Dashboard: draws the tool list (tools.js) and the catalog of links (catalog.js) as a page. Nothing here
+// Sustainment Dashboard: draws the tool list (tools.js) and the catalog of links (the file's catData block) as a page. Nothing here
 // holds data; the page reads DASH and CATALOG and remembers, in this browser only, which tab was chosen, which links are
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.20';
+const VERSION = 'v1.21';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
   planned: { label: 'Planned',        cls: 'st-planned', order: 2 },
 };
-const AREA_COLOR = { plan: 'var(--a-plan)', exec: 'var(--a-exec)', contracts: 'var(--a-contracts)' };
+const AREA_COLOR = { exec: 'var(--a-exec)' };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// a name as an id: lower case, letters, digits and hyphens, at most 40 characters (the longest id a file keeps)
+const slug = (s, fallback) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-+$/, '') || fallback || '';
+// the same short hash on every copy, so a thing given no id gets the same one wherever it is read
+const hid = (s, p) => p + [...String(s)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
+const randId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// every search word is somewhere in the text
+const hasWords = (hay, q) => String(q).toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+// the copy of the Sustainment Dashboard that carries the Settings panel (src/maint.js); the team copy has none of it
+const IS_MAINT = () => typeof openSettings === 'function';
+// opened from Downloads (or a "(1)" copy): it came from Teams by hand, does not change when the links do, and has to go back by hand
+function downloadedCopy() {
+  const p = (() => { try { return decodeURIComponent(location.pathname); } catch { return location.pathname; } })();
+  return location.protocol === 'file:' && (/[\\/]downloads[\\/]/i.test(p) || /\(\d+\)\.html?$/i.test(p));
+}
 // A LINK'S ADDRESS, as the browser opens it, or '' for one it must not (Brad, 23 Nov 2026: tools hosted on the network
 // as well as on the web). A web address (https://, http://) is used as written, a file:// address too. A network path
 // (\\server\share\folder\APEX.html) and a drive path (S:\Budget\ORBIT.html) become file:// addresses. Anything else (a
@@ -111,7 +125,7 @@ function normCatalog(raw) {
   for (const k of (raw && Array.isArray(raw.categories) ? raw.categories : [])) {
     const name = str(k && k.name); let id = str(k && k.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
     if (!name) { fixed.push('a section with no name was left out'); continue; }
-    if (!id) id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+    if (!id) id = slug(name, 'section');
     while (seen.has(id)) id += '-2';
     seen.add(id);
     const sec = { id, name, blurb: str(k.blurb) };
@@ -126,7 +140,7 @@ function normCatalog(raw) {
     const d = str(c.date);
     if (d && dateOk(d)) it.date = d; else if (d) fixed.push('“' + name + '”: its date “' + d.slice(0, 20) + '” is not a date and was set aside');
     // every link has an id: pins, recently opened and the merge of two people's saves all follow it, however it is renamed
-    let lid = str(c.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'link';
+    let lid = str(c.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || slug(name, 'link');
     if (lids.has(lid)) { let n = 2; while (lids.has(lid + '-' + n)) n++; lid += '-' + n; }
     lids.add(lid); it.id = lid;
     if (str(c.keywords)) it.keywords = str(c.keywords).slice(0, 300);
@@ -138,12 +152,14 @@ function normCatalog(raw) {
   }
   // the action tracker (v1.13; it was "What's new" and its announcements, and keeps their shape so older files read):
   // `text` is the tasker's title and `date` its due date. A link or an end date an older file carries is kept, unused.
+  // an id for the merge: the one it has, or one made from what it says (the same on every copy). Two with one id (an
+  // older file's two identical taskers) would tick together, so the second is given one of its own.
+  const nids = new Set(), uid = (id, made) => { let v = /^[a-z0-9]{2,40}$/i.test(id) ? id : made, n = 2; const b = v.slice(0, 36); while (nids.has(v)) v = b + 'x' + n++; nids.add(v); return v; };
   for (const n of (raw && Array.isArray(raw.notices) ? raw.notices : [])) {
     const text = str(n && n.text).slice(0, 300);
     if (!text) continue;
     const no = { text, date: dateOk(str(n.date)) ? str(n.date) : today() };
-    // an id for the merge: the one it has, or one made from what it says (the same on every copy)
-    no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : 'n' + [...(text + no.date)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
+    no.id = uid(str(n.id), hid(text + no.date, 'n'));
     if (dateOk(str(n.until))) no.until = str(n.until);
     if (dateOk(str(n.done))) {   // the day it was ticked done (v1.13); when exactly, and by whom (v1.16)
       no.done = str(n.done);
@@ -155,12 +171,11 @@ function normCatalog(raw) {
   }
   // announcements (office news: text, the day posted, an optional link) and key dates (a title and a day: quarter ends,
   // CR end, closeout cut-offs), v1.14 (Brad, 21 Dec 2026, in place of Coming up). Ids for the merge, as for taskers.
-  const hid = (s, d, p) => p + [...(s + d)].reduce((h, ch) => (h * 33 ^ ch.charCodeAt(0)) >>> 0, 5381).toString(36);
   out.posts = []; out.keydates = [];
   for (const n of (raw && Array.isArray(raw.posts) ? raw.posts : [])) {
     const text = str(n && n.text).slice(0, 300); if (!text) continue;
     const no = { text, date: dateOk(str(n.date)) ? str(n.date) : today() };
-    no.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : hid(text, no.date, 'p');
+    no.id = uid(str(n.id), hid(text + no.date, 'p'));
     if (str(n.url)) { if (linkOk(str(n.url))) no.url = str(n.url); else fixed.push('an announcement’s link cannot be opened and was set aside'); }
     out.posts.push(no);
   }
@@ -168,7 +183,7 @@ function normCatalog(raw) {
     const title = str(n && n.title).slice(0, 200); if (!title) continue;
     if (!dateOk(str(n.date))) { fixed.push('the key date “' + title.slice(0, 60) + '” has no proper date and was left out'); continue; }
     const kd = { title, date: str(n.date) };
-    kd.id = /^[a-z0-9]{2,40}$/i.test(str(n.id)) ? str(n.id) : hid(title, kd.date, 'k');
+    kd.id = uid(str(n.id), hid(title + kd.date, 'k'));
     out.keydates.push(kd);
   }
   // the office glossary: a term, what it means, and optionally where to read more
@@ -185,16 +200,26 @@ function normCatalog(raw) {
   // the tools' links as this office set them (Brad, 23 Nov 2026: "update the link to APEX, ORBIT, and the other hot
   // links"): {id, url}, one per tool id, winning over the link in the tool list. An empty url says "no link here".
   out.tools = [];
-  const tids = new Set();
+  const tids = new Set(), builtIns = DASH.tools || [];
   for (const t of (raw && Array.isArray(raw.tools) ? raw.tools : [])) {
-    const id = str(t && t.id).toLowerCase();
-    if (!/^[a-z0-9-]{1,40}$/.test(id) || tids.has(id)) { if (id) fixed.push('a tool link for “' + id.slice(0, 40) + '” was listed twice or has no proper id, and was left out'); continue; }
-    const url = str(t.url);
-    if (url && !linkOk(url)) { fixed.push('the link set for the tool “' + id + '” cannot be opened and was set aside (' + url.slice(0, 80) + ')'); continue; }
+    let id = str(t && t.id).toLowerCase();
+    const url = str(t && t.url), nm = str(t && t.name).slice(0, 60);
     // v1.19 (Brad, 21 Dec 2026: "the option to add more to Tools ... CCaR"): an entry with a name is a tool added in the
-    // page, {id, url, name, about}; without one it is the link set for a tool in the tool list. A name on a tool-list id is
-    // only that tool's link.
-    const nm = str(t.name).slice(0, 60), builtIn = (DASH.tools || []).some(x => x.id === id);
+    // page, {id, url, name, about}; without one it is the link set for a tool in the tool list.
+    const bi = builtIns.find(x => x.id === id);
+    if (nm && bi && nm.toLowerCase() !== String(bi.name).toLowerCase()) {
+      // a tool added in the page whose id the tool list has since taken: it stays a tool of its own, under a new id
+      const b = slug(nm, 'tool').slice(0, 36); let n = 2, v = b; while (tids.has(v) || builtIns.some(x => x.id === v)) v = b + '-' + n++;
+      fixed.push('the tool “' + nm + '” shares its id with a tool in the tool list, and was given the id “' + v + '”'); id = v;
+    } else if (nm && !/^[a-z0-9-]{1,40}$/.test(id)) {
+      // v1.20 made ids from the whole name, so a long one was over 40 characters: it is shortened, never dropped
+      const b = slug(id || nm, 'tool').slice(0, 36); let n = 2, v = b; while (tids.has(v) || builtIns.some(x => x.id === v)) v = b + '-' + n++; id = v;
+    }
+    if (!/^[a-z0-9-]{1,40}$/.test(id) || tids.has(id)) { if (id) fixed.push('a tool link for “' + id.slice(0, 40) + '” was listed twice or has no proper id, and was left out'); continue; }
+    if (url && !linkOk(url)) { fixed.push('the link set for the tool “' + id + '” cannot be opened and was set aside (' + url.slice(0, 80) + ')'); continue; }
+    // a name on a tool-list id (the tool list took a tool of the same name) is only that tool's link
+    const builtIn = builtIns.some(x => x.id === id);
+    if (nm && builtIn) fixed.push('the tool “' + nm + '” is now in the tool list; its link is kept as that tool’s');
     tids.add(id); out.tools.push(nm && !builtIn ? { id, url, name: nm, ...(str(t.about) ? { about: str(t.about).slice(0, 160) } : {}) } : { id, url });
   }
   // Recently deleted (90 days) and the change log: everyone's, carried in the file
@@ -228,7 +253,7 @@ function readCatalog() {
   catch (e) { const c = normCatalog({}); c.fixed.push('the catalog in this file could not be read (' + e.message + ')'); return c; }
 }
 let CATALOG = readCatalog();
-// the maintainer copy's editor plugs in here (src/maint.js); the team copy has no MAINT_HOOKS, so every hook draws nothing
+// the editor (src/edit.js, in every copy) plugs in here; without MAINT_HOOKS every hook draws nothing
 const HOOK = (name, ...a) => (typeof MAINT_HOOKS !== 'undefined' && typeof MAINT_HOOKS[name] === 'function') ? MAINT_HOOKS[name](...a) : '';
 const editing = () => !!HOOK('editing');
 
@@ -255,13 +280,25 @@ const areas = () => DASH.areas || [];
 // a tool's link is the one this office set in the page (CATALOG.tools), else the one in the tool list
 const toolSet = id => (CATALOG.tools || []).find(x => x.id === id);
 const addedTools = () => (CATALOG.tools || []).filter(x => x.name);
-const tools = () => (DASH.tools || []).map(t => { const o = toolSet(t.id); return o ? { ...t, url: o.url, urlSet: true } : { ...t }; })
-  .concat(addedTools().map(x => ({ id: x.id, name: x.name, tagline: x.about || '', status: 'live', area: 'added', url: x.url, urlSet: true, added: true })));
+// worked out once for the tool list as it stands (every edit gives CATALOG.tools a new array), not on every call
+let _tools = null, _toolsOf = null;
+const tools = () => {
+  if (_toolsOf !== CATALOG.tools || !_tools) {
+    _toolsOf = CATALOG.tools;
+    _tools = (DASH.tools || []).map(t => { const o = toolSet(t.id); return o ? { ...t, url: o.url, urlSet: true } : { ...t }; })
+      .concat(addedTools().map(x => ({ id: x.id, name: x.name, tagline: x.about || '', status: 'live', area: 'added', url: x.url, urlSet: true, added: true })));
+  }
+  return _tools;
+};
 const areaOf = t => areas().find(a => a.id === t.area);
 const cats = () => CATALOG.categories || [];
 const citems = () => (CATALOG.items || []).slice();
 const catOf = c => cats().find(k => k.id === c.category);
-const ckey = c => 'c:' + (c.id || String(c.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+const ckey = c => 'c:' + (c.id || slug(c.name));
+// a link by its key, and the pins: looked up once per draw (draw() forgets them), not once per row
+let _byKey = null, _pinSet = null;
+const linkByKey = k => (_byKey || (_byKey = new Map((CATALOG.items || []).map(c => [ckey(c), c])))).get(k);
+const pinSet = () => _pinSet || (_pinSet = new Set(pins()));
 const tabSecs = () => cats().filter(k => k.tab);
 const glossary = () => CATALOG.glossary || [];
 const glossOn = () => glossary().length > 0 || editing();
@@ -269,7 +306,8 @@ const toolsTabOn = () => tools().length > 1;
 const tabOk = v => v === 'all' || (v === 'tools' && toolsTabOn()) || !!KIND[v] || (v === 'gloss' && glossOn()) || (v.startsWith('s:') && tabSecs().some(k => 's:' + k.id === v));
 if (!tabOk(S.tab)) S.tab = 'all';
 if (S.status !== 'all' && !STATUS[S.status]) S.status = 'all';
-const pins = () => { const p = store.get('pins', []); return Array.isArray(p) ? p : []; };
+let _pins = null;   // read once per draw (draw() forgets it, so another tab's pins show on the next one)
+const pins = () => _pins || (_pins = (p => Array.isArray(p) ? p : [])(store.get('pins', [])));
 // the links the tab on screen covers
 function tabLinks(tab) {
   const all = citems();
@@ -280,30 +318,24 @@ function tabLinks(tab) {
 }
 
 function matches(t, q) {
-  if (!q) return true;
-  const hay = [t.name, t.full, t.tagline, (t.features || []).join(' '), (areaOf(t) || {}).name, (STATUS[t.status] || {}).label].join(' ').toLowerCase();
-  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  return !q || hasWords([t.name, t.full, t.tagline, (t.features || []).join(' '), (areaOf(t) || {}).name, (STATUS[t.status] || {}).label].join(' ').toLowerCase(), q);
 }
-// the search words, marked where they appear in a piece of text (escaped first, so a mark never meets markup)
+// the search words, marked where they appear in a piece of text. The words are found in the text as written and each
+// piece escaped after, so a search for "amp" never lands inside the &amp; that an "&" becomes.
 let _hlQ = null, _hlRe = null;
 function hl(text) {
-  const s = esc(text);
   if (_hlQ !== S.q) {
     _hlQ = S.q;
-    const words = S.q.trim().split(/\s+/).filter(w => w.length > 1).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const words = S.q.trim().split(/\s+/).filter(w => w.length > 1).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     _hlRe = words.length ? new RegExp('(' + words.join('|') + ')', 'gi') : null;
   }
-  return _hlRe ? s.replace(_hlRe, '<mark>$1</mark>') : s;
+  const s = String(text == null ? '' : text);
+  return _hlRe ? s.split(_hlRe).map((p, i) => i % 2 ? '<mark>' + esc(p) + '</mark>' : esc(p)).join('') : esc(s);
 }
 function cmatches(c, q) {
-  if (!q) return true;
-  const hay = [c.name, c.note, c.keywords, (catOf(c) || {}).name, (TYPES[c.type] || {}).label, c.date ? c.date + ' ' + dateTxt(c.date) : ''].join(' ').toLowerCase();
-  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  return !q || hasWords([c.name, c.note, c.keywords, (catOf(c) || {}).name, (TYPES[c.type] || {}).label, c.date ? c.date + ' ' + dateTxt(c.date) : ''].join(' ').toLowerCase(), q);
 }
-function gmatches(g, q) {
-  const hay = (g.term + ' ' + g.meaning).toLowerCase();
-  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
-}
+const gmatches = (g, q) => hasWords((g.term + ' ' + g.meaning).toLowerCase(), q);
 const byStatus = (a, b) => ((STATUS[a.status] || { order: 9 }).order - (STATUS[b.status] || { order: 9 }).order);
 
 // ---- how a link opens. Office files open in the desktop app (ms-excel:ofe|u|<address>), never the browser preview;
@@ -320,16 +352,17 @@ const aOpen = (c, k, cls, inner, extra) => {
   return '<a class="' + cls + '" href="' + esc(h.href) + '"' + (h.tab ? ' target="_blank" rel="noopener noreferrer"' : '') + ' data-open="' + esc(k) + '"' + (extra || '') + '>' + inner + '</a>';
 };
 const typeTile = (c, size) => { const T = TYPES[c.type] || TYPES.web; return '<span class="ctype t-' + esc(TYPES[c.type] ? c.type : 'web') + (size ? ' ' + size : '') + '" title="' + esc(T.label) + '" aria-hidden="true">' + esc(T.mark) + '</span>'; };
-const pinBtn = (c, k) => { const on = pins().includes(k); return '<button type="button" class="pin" data-pin="' + esc(k) + '" aria-pressed="' + on + '" title="' + (on ? 'Unpin' : 'Pin to the top') + '" aria-label="Pin ' + esc(c.name) + '">' + (on ? UI.pinOn : UI.pin) + '</button>'; };
+const pinBtn = (c, k) => { const on = pinSet().has(k); return '<button type="button" class="pin" data-pin="' + esc(k) + '" aria-pressed="' + on + '" title="' + (on ? 'Unpin' : 'Pin to the top') + '" aria-label="Pin ' + esc(c.name) + '">' + (on ? UI.pinOn : UI.pin) + '</button>'; };
 
 // ---- the tools
+const toolA = (t, cls, inner) => '<a class="' + cls + '"' + (cls === 'ttile' ? ' style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '"' : '') + ' href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">' + inner + '</a>';
 function card(t) {
   const st = STATUS[t.status] || { label: t.status || 'Unknown', cls: 'st-planned' };
   const ok = linkOk(t.url);
   const color = AREA_COLOR[t.area] || 'var(--a-other)';
   const feats = (t.features || []).slice(0, 4).map(f => '<li>' + hl(f) + '</li>').join('');
   const open = ok
-    ? '<a class="btn pri" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">' + UI.open + 'Open ' + esc(t.name) + '</a>'
+    ? toolA(t, 'btn pri', UI.open + 'Open ' + esc(t.name))
       + '<button type="button" class="btn" data-copy="' + esc(t.id) + '">' + UI.copy + 'Copy link</button>'
     : '<span class="btn" aria-disabled="true" role="link" title="This tool’s link has not been set yet">'
       + (t.status === 'live' ? 'Link not set' : 'Not open yet') + '</span>';
@@ -347,7 +380,7 @@ function toolTile(t) {
   const inner = '<span class="ico sm">' + iconOf(t) + '</span><span class="tt"><b>' + hl(t.name) + ' <span class="st ' + st.cls + '">' + esc(st.label) + '</span></b>'
     + '<small>' + hl(t.full || t.tagline) + '</small></span>';
   return ok
-    ? '<a class="ttile" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(t.id) + '">' + inner + '</a>'
+    ? toolA(t, 'ttile', inner)
     : '<div class="ttile off" style="--area:' + (AREA_COLOR[t.area] || 'var(--a-other)') + '" title="' + (t.status === 'live' ? 'This tool’s Teams link has not been set yet' : 'Not open yet') + '">' + inner + '</div>';
 }
 function toolsTab() {
@@ -371,7 +404,6 @@ function toolsTab() {
 function lrow(c) {
   const k = ckey(c), h = hrefOf(c), T = TYPES[c.type] || TYPES.web;
   const name = h ? aOpen(c, k, 'cname', hl(c.name), ' title="' + esc(T.app ? 'Opens in ' + T.app + ' desktop app' : 'Opens in a new tab') + '"') : '<span class="cname nolink" title="Link not set yet">' + hl(c.name) + '</span>';
-  const web = h && h.web ? '<a class="lweb" href="' + esc(h.web) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(k) + '" title="Open in the browser instead">Browser<span class="vh"> version of ' + esc(c.name) + ' (opens in a new tab)</span></a>' : '';
   return '<li class="lrow' + (h ? '' : ' off') + '">' + typeTile(c) + '<span class="lmain">' + name
     + '<small>' + (c.date ? '<span class="ldate' + (c.date >= today() ? ' up' : '') + '">' + esc(dateTxt(c.date)) + '</span>' : '')
     + (c.note ? hl(c.note) : c.date ? '' : esc(T.label)) + (h ? '' : ' · link not set') + '</small></span>'
@@ -388,9 +420,10 @@ function lmoreHtml(c, k) {
     + (CATALOG.meta.contact ? '<a class="lic" href="' + esc(mailto('Broken link on the Sustainment Dashboard: ' + c.name,
         'The link “' + c.name + '” (' + ((catOf(c) || {}).name || 'Other') + ') does not open, or opens the wrong thing.\n\nLink: ' + c.url.trim() + '\n\nWhat happened:\n')) + '" title="Report a broken link" aria-label="Report a broken link: ' + esc(c.name) + '">' + UI.flag + '</a>' : '');
 }
+const fillMore = m => { const c = linkByKey(m.dataset.k); if (c) m.innerHTML = lmoreHtml(c, m.dataset.k); };
 function rowReached(e) {
-  const m = e.target.closest && e.target.closest('.lrow') && e.target.closest('.lrow').querySelector('.lmore:empty'); if (!m) return;
-  const c = citems().find(x => ckey(x) === m.dataset.k); if (c) m.innerHTML = lmoreHtml(c, m.dataset.k);
+  const r = e.target.closest && e.target.closest('.lrow'), m = r && r.querySelector('.lmore:empty');
+  if (m) fillMore(m);
 }
 // a touch screen has no hover: there every row's controls are drawn (and phones list fewer links at a time)
 const noHover = () => { try { return matchMedia('(hover: none)').matches; } catch { return false; } };
@@ -422,16 +455,16 @@ function recentHtml() {
   const ids = store.get('recent', []);
   const list = (Array.isArray(ids) ? ids : []).map(id => {
     if (String(id).startsWith('c:')) {
-      const c = citems().find(x => ckey(x) === id);
+      const c = linkByKey(id);
       return c && hrefOf(c) ? aOpen(c, id, 'rchip', esc(c.name)) : null;
     }
     const t = tools().find(x => x.id === id);
-    return t && linkOk(t.url) ? '<a class="rchip" href="' + esc(linkHref(t.url)) + '" target="_blank" rel="noopener noreferrer" data-open="' + esc(id) + '">' + esc(t.name) + '</a>' : null;
+    return t && linkOk(t.url) ? toolA(t, 'rchip', esc(t.name)) : null;
   }).filter(Boolean).slice(0, 6);
   return list.length ? '<div class="recent"><span class="lbl">Recently opened</span>' + list.join('') + '</div>' : '';
 }
 function pinnedHtml() {
-  const P = pins(), list = citems().filter(c => P.includes(ckey(c))).sort((a, b) => P.indexOf(ckey(a)) - P.indexOf(ckey(b)));
+  const list = pins().map(linkByKey).filter(Boolean);
   if (!list.length) return '<h2 class="sh" id="pinned">' + UI.pinOn + 'Pinned</h2><p class="pinhint">Star a link (☆) to pin it here. Pins are kept in your browser.</p>';
   return '<h2 class="sh" id="pinned">' + UI.pinOn + 'Pinned<small>your favourites, in this browser</small></h2><ul class="fav">' + list.map(c => {
     const k = ckey(c), inner = typeTile(c, 'lg') + '<span>' + esc(c.name) + '</span>';
@@ -443,9 +476,10 @@ function pinnedHtml() {
 // ---- the welcome band and its tabs
 function tabsHtml() {
   const t = (v, label, n) => '<button type="button" class="tab" data-tab="' + esc(v) + '" aria-pressed="' + (S.tab === v) + '">' + esc(label) + '<i>' + n + '</i></button>';
-  return '<div class="tabs" role="group" aria-label="Show">' + t('all', 'Everything', tools().length + citems().length) + (toolsTabOn() ? t('tools', 'Tools', tools().length) : '')
+  const all = citems();
+  return '<div class="tabs" role="group" aria-label="Show">' + t('all', 'Everything', tools().length + all.length) + (toolsTabOn() ? t('tools', 'Tools', tools().length) : '')
     + Object.keys(KIND).map(k => t(k, KIND[k].label, tabLinks(k).length)).join('')
-    + tabSecs().map(g => t('s:' + g.id, g.tabName || g.name.replace(/\s+employees$/i, ''), citems().filter(c => c.category === g.id).length)).join('')
+    + tabSecs().map(g => t('s:' + g.id, g.tabName || g.name.replace(/\s+employees$/i, ''), all.filter(c => c.category === g.id).length)).join('')
     + (glossOn() ? t('gloss', 'Glossary', glossary().length) : '') + '</div>';
 }
 
@@ -566,23 +600,22 @@ function mainHtml() {
 }
 
 function draw() {
+  _byKey = null; _pinSet = null; _pins = null; _tools = null;   // looked up afresh for this draw: an edit, or another tab's pins
   if (!tabOk(S.tab)) S.tab = 'all';   // a section deleted, or no longer a tab, while it was open
   HOOK('drawBar');
   document.getElementById('heroTabs').innerHTML = tabsHtml();
-  document.getElementById('pinCount').textContent = pins().filter(k => citems().some(c => ckey(c) === k)).length;
+  document.getElementById('pinCount').textContent = pins().filter(linkByKey).length;
   const up = updatedTxt();
   document.getElementById('updStamp').innerHTML = up ? ' <span class="upd">Links updated ' + esc(up) + '</span>' : '';
   document.getElementById('suggestSlot').innerHTML = CATALOG.meta.contact ? '<a class="tpill" href="' + esc(mailto('Suggestion for the Sustainment Dashboard',
     'A link, file, form or website the office should have on the dashboard:\n\nName:\nLink:\nWhich section:\nWhy it is useful:\n')) + '">' + UI.plus + 'Suggest a link</a>' : '';
   // a copy opened from the Downloads folder is a copy someone saved once, and it does not change when the links do
-  const path = (() => { try { return decodeURIComponent(location.pathname); } catch { return location.pathname; } })();
-  const stale = location.protocol === 'file:' && (/[\\/]downloads[\\/]/i.test(path) || /\(\d+\)\.html?$/i.test(path));
-  document.getElementById('staleNote').innerHTML = stale && !HAS_MAINT ? '<span class="stale" role="note" title="It does not change when someone else updates the dashboard: open it from Teams again to see the latest. If you edit links here, Save, then upload it back to Teams (Help explains).">'
+  document.getElementById('staleNote').innerHTML = downloadedCopy() && !IS_MAINT() ? '<span class="stale" role="note" title="It does not change when someone else updates the dashboard: open it from Teams again to see the latest. If you edit links here, Save, then upload it back to Teams (Help explains).">'
     + '<b>This is a downloaded copy</b>' + (up ? ', links as of ' + esc(up) : '') + '. Open it from Teams for the latest.</span>' : '';
   const main = document.getElementById('main');
   main.innerHTML = mainHtml() + '<footer class="foot">This page holds no data: it is a list of links. Pins and recently opened are kept in your browser only.' + HOOK('footNote') + ' <span class="ver">Sustainment Dashboard ' + VERSION + '</span></footer>';
   fitLists();
-  if (noHover()) main.querySelectorAll('.lmore:empty').forEach(m => { const c = citems().find(x => ckey(x) === m.dataset.k); if (c) m.innerHTML = lmoreHtml(c, m.dataset.k); });
+  if (noHover()) main.querySelectorAll('.lmore:empty').forEach(fillMore);
 }
 
 // v1.18 (Brad, 21 Dec 2026): what a save did -- saved, downloaded, the team copy written -- is said in the top bar beside
@@ -602,11 +635,11 @@ function remember(id) {
   ids.unshift(id); store.set('recent', ids.slice(0, 8));
 }
 async function copyCat(k) {
-  const c = citems().find(x => ckey(x) === k);
+  const c = linkByKey(k);
   if (c && linkOk(c.url)) return copyLink({ name: c.name, url: c.url });
 }
 function togglePin(k) {
-  const P = pins(), i = P.indexOf(k);
+  const P = pins().slice(), i = P.indexOf(k);
   if (i >= 0) P.splice(i, 1); else P.push(k);
   store.set('pins', P); draw();
   (document.querySelector('.lrow [data-pin="' + CSS.escape(k) + '"]') || document.querySelector('[data-pin="' + CSS.escape(k) + '"]') || document.getElementById('q')).focus({ preventScroll: true });
@@ -642,15 +675,12 @@ function openHelp() {
   d.querySelector('summary').focus();
 }
 
-// the maintainer copy adds src/maint.js (the Settings panel); the team copy has none of it, so this is false there
-const HAS_MAINT = typeof openSettings === 'function';
-
 function boot() {
   document.getElementById('app').innerHTML =
     '<header class="top"><h1 class="brand">' + ICONS.hub() + '<span>' + esc(DASH.title) + '</span></h1>'
     + '<div class="hmsg"><span id="staleNote"></span><span id="sysMsg" class="sysmsg" role="status" aria-live="polite" hidden></span></div>'
     + '<div class="tr"><span id="editSlot"></span><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
-    + (HAS_MAINT ? '<button type="button" class="gear" id="gear" aria-haspopup="dialog" title="Settings: latest versions">' + UI.gear + '<span>Settings</span></button>' : '') + '</div></header>'
+    + (IS_MAINT() ? '<button type="button" class="gear" id="gear" aria-haspopup="dialog" title="Settings: latest versions">' + UI.gear + '<span>Settings</span></button>' : '') + '</div></header>'
     + '<div class="maint" id="maintBar"></div>'
     + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
     + '<div class="sbox" role="search">' + UI.search + '<label class="vh" for="q">Search the tools and the catalog</label>'
@@ -673,7 +703,7 @@ function boot() {
     else if (e.key === 'Escape' && document.activeElement === q && q.value) { q.value = ''; S.q = ''; draw(); }
   });
   document.addEventListener('click', e => {
-    if (HAS_MAINT && e.target.closest('#gear')) { openSettings(); return; }
+    if (IS_MAINT() && e.target.closest('#gear')) { openSettings(); return; }
     if (e.target.closest('#helpBtn')) { openHelp(); return; }
     if (e.target.closest('[data-x="close-help"]')) { document.getElementById('hdlg').close(); return; }
     const tb = e.target.closest('[data-tab]');

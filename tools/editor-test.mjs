@@ -461,6 +461,88 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   await m.fill('#q', 'bulk'); await m.press('#q', 'Enter');
   ok((await m.$$eval('#main .lrow .cname', a => a.filter(x => /^Bulk/.test(x.textContent)).length)) === 30, 'search shows every match, uncapped');
 }
+// v1.21 (the code review, 22 Dec 2026): each fault the review found, held. Every check here failed on v1.20.
+{
+  const team1 = D + 'team1.html'; copyFileSync(ROOT + 'sustainment-dashboard.html', team1);
+  const c9 = await b.newContext({ acceptDownloads: true }); const r = await c9.newPage(); r.on('pageerror', e => errs.push('v1.21: ' + e.message)); r.on('dialog', d => d.accept());
+  await r.addInitScript(() => { delete window.showSaveFilePicker; });
+  await r.goto('file://' + team1);
+  // a tool added with a long name: its id is at most 40 characters, so the saved file opens with it
+  await r.click('[data-e="toggle"]'); await r.click('[data-e="addTool"]');
+  await r.fill('#tName', 'Contract Closeout and Reconciliation Tracker App'); await r.fill('#tUrl', 'https://close.example.mil/'); await r.click('[data-e="saveAdded"]');
+  await r.click('[data-e="save"]'); await r.waitForSelector('#sdlg[open] [data-e="saveGo"]');
+  const [dl] = await Promise.all([r.waitForEvent('download'), r.click('[data-e="saveGo"]')]); await dl.saveAs(D + 'long.html');
+  const r2 = await c9.newPage(); await r2.goto('file://' + D + 'long.html');
+  ok(await r2.$$eval('a.ttile', a => a.some(x => /Contract Closeout and Reconciliation Tracker App/.test(x.textContent))), 'a tool added with a long name is still there when the saved file is opened');
+  ok(await r2.evaluate(() => normCatalog({ tools: [{ id: 'x'.repeat(50), name: 'Saved by v1.20', url: '' }] }).tools.some(t => t.name === 'Saved by v1.20' && t.id.length <= 40)), 'a file v1.20 saved with a long tool id keeps the tool');
+  await r.reload();
+  // Restore puts a thing back even when its id has been taken since; a term waits while its term is taken
+  const rs = await r.evaluate(() => {
+    CATALOG.tools = CATALOG.tools.concat([{ id: 'zed', name: 'Zed', url: '' }]); delTool('zed');
+    CATALOG.tools = CATALOG.tools.concat([{ id: 'zed', name: 'Zed', url: 'https://zed.example.mil/' }]);
+    restoreTrash(CATALOG.trash.find(x => x.kind === 'tool').id);
+    const zeds = CATALOG.tools.filter(t => t.name === 'Zed').map(t => t.id), toolGone = !CATALOG.trash.some(x => x.kind === 'tool');
+    CATALOG.glossary.push({ term: 'Zqterm', meaning: 'first' }); delTerm('Zqterm'); CATALOG.glossary.push({ term: 'Zqterm', meaning: 'second' });
+    restoreTrash(CATALOG.trash.find(x => x.kind === 'term').id);
+    return { zeds, toolGone, termKept: CATALOG.trash.some(x => x.kind === 'term' && x.rec.meaning === 'first'), terms: CATALOG.glossary.filter(g => g.term === 'Zqterm').length };
+  });
+  ok(rs.zeds.length === 2 && new Set(rs.zeds).size === 2 && rs.toolGone, 'Restore puts a deleted tool back under a new id when its own was taken', JSON.stringify(rs));
+  ok(rs.termKept && rs.terms === 1, 'a term whose term is taken stays in Recently deleted, and says so', JSON.stringify(rs));
+  await r.reload();
+  // Import › Replace: everything this page had and the file has not goes to Recently deleted; a newer file's empty list is empty
+  const ir = await r.evaluate(() => {
+    CATALOG.notices = [{ id: 'na', text: 'Open one', date: '2027-03-01' }, { id: 'nb', text: 'Done one', date: '2027-01-01', done: '2027-01-02' }];
+    CATALOG.glossary = [{ term: 'MIPR', meaning: 'x' }]; CATALOG.posts = [{ id: 'pa', text: 'Post', date: '2026-12-01' }]; CATALOG.keydates = [{ id: 'ka', title: 'Q2', date: '2027-03-31' }];
+    CATALOG.categories = CATALOG.categories.concat([{ id: 'mine', name: 'Mine only', blurb: '' }]);
+    const t0 = CATALOG.tools.filter(t => t.name).length;
+    IMP = { cat: normCatalog({ meta: { version: 'v1.20' }, categories: CATALOG.categories.filter(k => k.id !== 'mine'), items: CATALOG.items, notices: [], posts: [], keydates: [], glossary: [], tools: [] }), name: 'newer.html' };
+    importReplace();
+    const kinds = CATALOG.trash.map(x => x.kind);
+    const out = { kinds, posts: CATALOG.posts.length, keydates: CATALOG.keydates.length, toolsTrashed: kinds.filter(k => k === 'tool').length, t0 };
+    CATALOG.posts = [{ id: 'pb', text: 'Kept', date: '2026-12-01' }];
+    IMP = { cat: normCatalog({ categories: CATALOG.categories, items: CATALOG.items }), name: 'old.html' };   // no version: before v1.7
+    importReplace(); out.oldKeepsPosts = CATALOG.posts.length === 1;
+    return out;
+  });
+  ok(['notice', 'term', 'post', 'keydate', 'section'].every(k => ir.kinds.includes(k)) && ir.kinds.filter(k => k === 'notice').length === 2 && ir.toolsTrashed === ir.t0 && ir.t0 > 0, 'Import › Replace sends taskers (done ones too), terms, sections, announcements, key dates and added tools to Recently deleted', JSON.stringify(ir));
+  ok(ir.posts === 0 && ir.keydates === 0 && ir.oldKeepsPosts, 'Replace with a v1.14+ file that has none empties them; a file from before keeps this page’s', JSON.stringify(ir));
+  await r.reload();
+  // two people add different things whose names make the same id: the merge keeps both
+  const mg = await r.evaluate(() => {
+    const B = plainCat(), M = plainCat(), T = plainCat();
+    M.items.push({ id: 'o-m-tool', name: 'O&M Tool', note: '', category: 'trackers', type: 'web', url: 'https://a.example.mil/' });
+    T.items.push({ id: 'o-m-tool', name: 'O-M Tool', note: '', category: 'trackers', type: 'web', url: 'https://b.example.mil/' });
+    M.categories.push({ id: 'o-m', name: 'O&M', blurb: '' }); M.items.push({ id: 'in-mine', name: 'In my O&M', note: '', category: 'o-m', type: 'web', url: '' });
+    T.categories.push({ id: 'o-m', name: 'O-M', blurb: '' });
+    M.tools.push({ id: 'cc-tool', name: 'CC Tool', url: '' }); T.tools.push({ id: 'cc-tool', name: 'CC-Tool', url: '' });
+    M.items.push({ id: 'same', name: 'Same', note: 'mine', category: 'trackers', type: 'web', url: '' }); T.items.push({ id: 'same', name: 'Same', note: 'theirs', category: 'trackers', type: 'web', url: '' });
+    const r = merge3(B, M, T), sec = r.cat.categories.find(k => k.name === 'O&M');
+    return { links: r.cat.items.filter(c => /^O.M Tool$/.test(c.name)).length, secs: r.cat.categories.filter(k => /^O.M$/.test(k.name)).length,
+      moved: !!sec && (r.cat.items.find(c => c.name === 'In my O&M') || {}).category === sec.id, tools: r.cat.tools.filter(x => /^CC.Tool$/.test(x.name || '')).length,
+      ids: new Set(r.cat.items.map(c => c.id)).size === r.cat.items.length, conflicts: r.conflicts, same: r.cat.items.filter(c => c.name === 'Same').length };
+  });
+  ok(mg.links === 2 && mg.secs === 2 && mg.tools === 2 && mg.ids && mg.moved, 'two people adding different things whose names make one id: both are kept, and a section keeps its own links', JSON.stringify(mg));
+  ok(mg.same === 1 && mg.conflicts.length === 1 && /link “Same”/.test(mg.conflicts[0]), 'the same thing added twice, differently, is still one, with mine kept and named', JSON.stringify(mg));
+  // an added tool whose id the tool list later takes stays a tool of its own; one of the same name becomes its link
+  const sh = await r.evaluate(() => { const a = normCatalog({ tools: [{ id: 'apex', name: 'My APEX notes', url: 'https://n.example.mil/' }] }).tools, b = normCatalog({ tools: [{ id: 'apex', name: 'APEX', url: 'https://apex.example.mil/' }] }).tools; return { a, b }; });
+  ok(sh.a.length === 1 && sh.a[0].name === 'My APEX notes' && sh.a[0].id !== 'apex', 'an added tool that shares an id with a tool in the tool list keeps its name, under a new id', JSON.stringify(sh));
+  ok(sh.b.length === 1 && sh.b[0].id === 'apex' && !sh.b[0].name && sh.b[0].url === 'https://apex.example.mil/', 'an added tool the tool list now has under the same name becomes that tool’s link', JSON.stringify(sh));
+  // search marks never land inside the &amp; an & becomes
+  const hm = await r.evaluate(() => { const q0 = S.q; S.q = 'amp'; const a = hl('O&M'); S.q = 'O&M'; const b = hl('O&M budget'); S.q = q0; return [a, b]; });
+  ok(hm[0] === 'O&amp;M' && hm[1] === '<mark>O&amp;M</mark> budget', 'search marks the words as written, never the markup an & becomes', JSON.stringify(hm));
+  // two taskers an older file gave one id tick apart
+  ok(await r.evaluate(() => { const n = normCatalog({ notices: [{ text: 'Same', date: '2027-01-01' }, { text: 'Same', date: '2027-01-01' }, { id: 'n1', text: 'A', date: '2027-01-01' }, { id: 'n1', text: 'B', date: '2027-01-01' }] }).notices; return new Set(n.map(x => x.id)).size === 4; }), 'taskers that shared an id are given ids of their own');
+  // Save asks the browser for this page's own file, never the one saved last from another copy
+  const keys = await r.evaluate(async () => { const seen = [], g = IDB.get; IDB.get = async k => { seen.push(k); return null; }; await saveFile({ team: false }); IDB.get = g; return seen; });
+  ok(keys.length && keys.every(k => k === 'page|file://' + team1), 'Save remembers the file per page address', JSON.stringify(keys));
+  // the stylesheet: the dashed box when nothing matches is styled again
+  await r.goto('file://' + team1); await r.fill('#q', 'zzzqqq nothing'); await r.press('#q', 'Enter');
+  ok(await r.$eval('.empty', e => getComputedStyle(e).borderTopStyle === 'dashed'), 'Nothing matches has its dashed box (a stray line had swallowed the rule)');
+  // a draw reads the pins once, not once per row
+  const reads = await r.evaluate(() => { let n = 0; const g = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (k === 'sdash.pins') n++; return g.call(this, k); }; S.q = ''; draw(); Storage.prototype.getItem = g; return n; });
+  ok(reads <= 2, 'a draw reads the pins once, not once per row', String(reads));
+  await c9.close();
+}
 console.log('page errors:', errs.length ? errs : 'none'); await b.close();
 if (failed || errs.length) { console.error(failed + ' FAILING, ' + errs.length + ' page error(s)'); process.exit(1); }
 console.log('ALL PASSED');

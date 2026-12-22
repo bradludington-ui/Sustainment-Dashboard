@@ -52,12 +52,12 @@ const CATALOG = {
   // announcements: office news, newest first (Edit links › + Announcement)
   posts: [],
 
-  // key dates: shown from today on, soonest first (Edit links › + Key date). FY27 quarter ends to start; add CR end
-  // dates and closeout cut-offs as they are set.
   // tools added in the page (v1.19): CCaR is offered from the start; its link is set in the page, under Edit links
   tools: [
     { id: 'ccar', name: 'CCaR', about: 'Comprehensive Cost and Requirement System: the spend plan of record', url: '' },
   ],
+  // key dates: shown from today on, soonest first (Edit links › + Key date). FY27 quarter ends to start; add CR end
+  // dates and closeout cut-offs as they are set.
   keydates: [
     { title: 'End of Q1 FY27', date: '2026-12-31' },
     { title: 'End of Q2 FY27', date: '2027-03-31' },
