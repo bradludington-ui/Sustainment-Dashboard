@@ -23,7 +23,7 @@
 const DASH = {
   title: 'Sustainment Dashboard',
   subtitle: 'Every sustainment tool, one place to start',
-  // With one tool it is the feature panel at the top of Everything; a second tool brings back the Tools row and tab.
+  // Every tool is a slim tile in the Tools row on Everything; with two or more (CCaR, from the catalog, makes two) there is a Tools tab.
 
   areas: [
     { id: 'exec',      name: 'Active-year execution',  blurb: 'This year’s money: the spend plan, obligations and the budget behind them.' },

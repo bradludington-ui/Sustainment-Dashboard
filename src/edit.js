@@ -11,14 +11,13 @@
 // changed is theirs, what only others changed is kept, and where both changed one thing differently this person's
 // version is kept and the change log says so. ED.base is the catalog this page started from; the merge needs it.
 //
-// The maintainer copy adds the Settings panel (maint.js) and three things only Brad does: Office settings, Import from
-// last version, and Save team copy (which merges into the team's file the same way).
+// The maintainer copy adds the Settings panel (maint.js) and two things only Brad does: Office settings, and Save team
+// copy (which merges into the team's file the same way). Import is in every copy (Brad, 23 Nov 2026).
 
 const SRC0 = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;   // this page as it opened, before it drew
 const FA = '/*@MAI' + 'NT>*/', FB = '/*<MAI' + 'NT@*/';               // built from pieces: a cut must never meet its own marker, and
                                                                        // this file is in every copy, so no piece may look like a fence
 const ED = { on: false, fileSig: '', teamSig: '', dirty: false, undo: null, base: null, theirs: null };
-const IS_MAINT = () => typeof openSettings === 'function';
 // every part of a catalog that is written to a file. sigOf leaves out the stamp and version Save writes, so saving one
 // copy never makes another read as changed.
 const catOut = cat => ({ meta: cat.meta || {}, categories: cat.categories, items: cat.items, notices: cat.notices || [], posts: cat.posts || [], keydates: cat.keydates || [], glossary: cat.glossary || [], tools: cat.tools || [], trash: cat.trash || [], log: cat.log || [] });
@@ -28,14 +27,17 @@ const plainCat = () => plainOf(CATALOG);
 const who = () => String(store.get('who', '') || '').slice(0, 60);
 
 function edKeep() {   // after every edit: keep the draft (with the catalog it started from), mark unsaved, redraw
-  ED.dirty = sigOf(CATALOG) !== ED.fileSig;
+  ED.sig = sigOf(CATALOG); ED.dirty = ED.sig !== ED.fileSig;   // the bar reads ED.sig rather than working it out on every draw
   if (ED.dirty) store.set('draft', { base: ED.fileSig, baseCat: ED.base, cat: plainCat(), t: Date.now() });
   else try { localStorage.removeItem('sdash.draft'); } catch {}
   draw();
 }
+// a new id from a name: never one already taken, and never longer than the 40 characters a file keeps (v1.21: a tool
+// added with a long name was given a longer id, and the next opening dropped it)
 function slugId(name, taken) {
-  let id = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item', n = 2;
-  const base = id; while (taken.has(id)) id = base + '-' + n++;
+  const base = slug(name, 'item');
+  let id = base, n = 2;
+  while (taken.has(id)) id = base.slice(0, 36).replace(/-+$/, '') + '-' + n++;
   return id;
 }
 
@@ -58,60 +60,74 @@ function htmlWith(cat, team) {
 // started), mine (this page now) and theirs (the newest file) decide: unchanged by me -> theirs; unchanged by them ->
 // mine (a deletion included); both the same -> that; both changed differently -> mine, and named as a conflict.
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-function merge3list(B, M, T, key, what, conflicts) {
-  const map = L => new Map((L || []).map(x => [key(x), x]));
-  const b = map(B), m = map(M), t = map(T);
+// THE PARTS of a catalog the merge and the change log walk, in one table so the two cannot drift apart: each part's key,
+// how a thing in it is named in words, and (where two people can add different things that happen to share a key, as
+// "O&M Tool" and "O-M Tool" both make o-m-tool) what tells them apart and how the second gets a key of its own
+const PARTS = [
+  { p: 'categories', key: k => k.id, say: k => 'section “' + k.name + '”', ident: k => k.name.toLowerCase(), rekey: (k, taken) => ({ ...k, id: slugId(k.name, taken) }) },
+  { p: 'items', key: c => ckey(c), say: c => 'link “' + c.name + '”', ident: c => c.name.toLowerCase(), rekey: (c, taken) => ({ ...c, id: slugId(c.name, taken) }), bare: k => k.slice(2) },
+  { p: 'glossary', key: g => g.term.toLowerCase(), say: g => 'term “' + g.term + '”' },
+  { p: 'notices', key: n => n.id, say: n => 'tasker “' + n.text.slice(0, 50) + '”' },
+  { p: 'posts', key: n => n.id, say: n => 'announcement “' + n.text.slice(0, 50) + '”' },
+  { p: 'keydates', key: n => n.id, say: n => 'key date “' + n.title.slice(0, 50) + '”' },
+  { p: 'tools', key: x => x.id, say: x => x.name ? 'tool “' + x.name + '”' : 'the link to “' + toolName(x.id) + '”', ident: x => x.name ? x.name.toLowerCase() : null,
+    rekey: (x, taken) => ({ ...x, id: slugId(x.name, new Set([...taken, ...(DASH.tools || []).map(t => t.id)])) }) },
+];
+function merge3list(B, M, T, P, conflicts, renamed) {
+  const key = P.key, map = L => new Map((L || []).map(x => [key(x), x]));
+  const b = map(B), m = map(M), t = map(T), both = [];
   const pick = k => {
     const vb = b.get(k), vm = m.get(k), vt = t.get(k);
     if (same(vm, vb)) return vt;
     if (same(vt, vb)) return vm;
     if (same(vm, vt)) return vm;
-    conflicts.push(what(vm || vt || vb));
+    // two different things added on both sides under one key: both are kept, mine under a key of its own
+    if (vb === undefined && vm && vt && P.ident && P.ident(vm) != null && P.ident(vm) !== P.ident(vt)) { both.push(vm); return vt; }
+    conflicts.push(P.say(vm || vt || vb));
     return vm !== undefined ? vm : vt;   // mine wins; if I deleted it and they changed it, their change is kept
   };
   // their order, then what only I have, in my order; but if only I reordered (sections), my order
   const ko = L => (L || []).map(key);
   let order = ko(T).concat(ko(M).filter(k => !t.has(k)));
   if (!same(ko(M), ko(B)) && same(ko(T), ko(B))) order = ko(M).concat(ko(T).filter(k => !m.has(k)));
-  return order.map(pick).filter(x => x !== undefined);
+  const out = order.map(pick).filter(x => x !== undefined);
+  if (both.length) {
+    const bare = P.bare || (k => k), taken = new Set([...b.keys(), ...m.keys(), ...t.keys()].map(bare));
+    for (const x of both) { const y = P.rekey(x, taken); taken.add(bare(key(y))); if (renamed) renamed.set(key(x), key(y)); out.push(y); }
+  }
+  return out;
+}
+// the change log is everyone's: every entry from both, once each, oldest first
+const LOG_MAX = 500;
+function mergeLogs(a, b) {
+  const seen = new Set(), log = [];
+  for (const e of (a || []).concat(b || [])) { const k = e.t + '|' + e.who + '|' + e.what; if (!seen.has(k)) { seen.add(k); log.push(e); } }
+  return log.sort((x, y) => x.t.localeCompare(y.t)).slice(-LOG_MAX);
 }
 function merge3(B, M, T) {
   const conflicts = [], out = { meta: {} };
-  out.categories = merge3list(B.categories, M.categories, T.categories, k => k.id, k => 'section “' + k.name + '”', conflicts);
-  out.items = merge3list(B.items, M.items, T.items, c => ckey(c), c => 'link “' + c.name + '”', conflicts);
-  out.glossary = merge3list(B.glossary, M.glossary, T.glossary, g => g.term.toLowerCase(), g => 'term “' + g.term + '”', conflicts);
-  out.notices = merge3list(B.notices, M.notices, T.notices, n => n.id, n => 'tasker “' + n.text.slice(0, 40) + '”', conflicts);
-  out.posts = merge3list(B.posts, M.posts, T.posts, n => n.id, n => 'announcement “' + n.text.slice(0, 40) + '”', conflicts);
-  out.keydates = merge3list(B.keydates, M.keydates, T.keydates, n => n.id, n => 'key date “' + n.title.slice(0, 40) + '”', conflicts);
-  out.tools = merge3list(B.tools, M.tools, T.tools, x => x.id, x => 'the link to ' + toolName(x.id), conflicts);
-  out.trash = merge3list(B.trash, M.trash, T.trash, x => x.id, () => 'a deleted item', []);
+  for (const P of PARTS) {
+    const renamed = new Map();
+    out[P.p] = merge3list(B[P.p], M[P.p], T[P.p], P, conflicts, renamed);
+    // a section of mine given a new id takes my links in it along
+    if (P.p === 'categories' && renamed.size) M = { ...M, items: (M.items || []).map(c => renamed.has(c.category) ? { ...c, category: renamed.get(c.category) } : c) };
+  }
+  out.trash = merge3list(B.trash, M.trash, T.trash, { key: x => x.id, say: () => 'a deleted item' }, []);
   for (const f of new Set(Object.keys(M.meta || {}).concat(Object.keys(T.meta || {})))) {
     const vb = (B.meta || {})[f], vm = (M.meta || {})[f], vt = (T.meta || {})[f];
     const v = same(vm, vb) ? vt : vm; if (v !== undefined) out.meta[f] = v;
   }
-  // the log is everyone's: every entry from both, oldest first
-  const seen = new Set(), log = [];
-  for (const e of (T.log || []).concat(M.log || [])) { const k = e.t + '|' + e.who + '|' + e.what; if (!seen.has(k)) { seen.add(k); log.push(e); } }
-  out.log = log.sort((a, x) => a.t.localeCompare(x.t)).slice(-LOG_MAX);
+  out.log = mergeLogs(T.log, M.log);
   return { cat: out, conflicts };
 }
 // what this person changed, in words, for the change log
-const LOG_MAX = 500;
 function describe(B, M) {
   const out = [], idx = (L, key) => new Map((L || []).map(x => [key(x), x]));
-  const run = (L0, L1, key, noun, name) => {
-    const a = idx(L0, key), b = idx(L1, key);
-    for (const [k, v] of b) if (!a.has(k)) out.push('added ' + noun + ' “' + name(v) + '”'); else if (!same(a.get(k), v)) out.push('changed ' + noun + ' “' + name(v) + '”');
-    for (const [k, v] of a) if (!b.has(k)) out.push('deleted ' + noun + ' “' + name(v) + '”');
-  };
-  run(B.categories, M.categories, k => k.id, 'section', k => k.name);
-  run(B.items, M.items, c => ckey(c), 'link', c => c.name);
-  run(B.glossary, M.glossary, g => g.term.toLowerCase(), 'term', g => g.term);
-  run(B.notices, M.notices, n => n.id, 'tasker', n => n.text.slice(0, 50));
-  run(B.posts, M.posts, n => n.id, 'announcement', n => n.text.slice(0, 50));
-  run(B.keydates, M.keydates, n => n.id, 'key date', n => n.title.slice(0, 50));
-  run((B.tools || []).filter(x => !x.name), (M.tools || []).filter(x => !x.name), x => x.id, 'the link to', x => toolName(x.id));
-  run((B.tools || []).filter(x => x.name), (M.tools || []).filter(x => x.name), x => x.id, 'tool', x => x.name);
+  for (const P of PARTS) {
+    const a = idx(B[P.p], P.key), b = idx(M[P.p], P.key);
+    for (const [k, v] of b) if (!a.has(k)) out.push('added ' + P.say(v)); else if (!same(a.get(k), v)) out.push('changed ' + P.say(v));
+    for (const [k, v] of a) if (!b.has(k)) out.push('deleted ' + P.say(v));
+  }
   const mb = { ...B.meta }, mm = { ...M.meta }; for (const o of [mb, mm]) { delete o.updated; delete o.version; }
   if (!same(mb, mm)) out.push('changed the office settings');
   if (!same((B.categories || []).map(k => k.id), (M.categories || []).map(k => k.id)) && !out.some(x => / section /.test(x))) out.push('reordered the sections');
@@ -125,9 +141,9 @@ const IDB = {
   async get(k) { try { const d = await IDB.db(); return await new Promise(ok => { const r = d.transaction('h').objectStore('h').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); } catch { return null; } },
   async set(k, v) { try { const d = await IDB.db(); await new Promise(ok => { const t = d.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = ok; t.onerror = ok; }); } catch {} },
 };
-function download(name, html) {
+function download(name, text, type) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name;
+  a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/html' })); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
@@ -147,7 +163,9 @@ async function pickFile(name, key) {
 }
 const thisFileName = () => { try { return decodeURIComponent(location.pathname.split(/[\\/]/).pop()) || 'sustainment-dashboard.html'; } catch { return 'sustainment-dashboard.html'; } };
 // opened from Downloads (or a "(1)" copy): it came from Teams by hand and has to go back by hand
-const handCopy = () => { const p = (() => { try { return decodeURIComponent(location.pathname); } catch { return location.pathname; } })(); return location.protocol === 'file:' && (/[\\/]downloads[\\/]/i.test(p) || /\(\d+\)\.html?$/i.test(p)); };
+// the browser's remembered handle to the file a Save writes: one per page address, so a copy opened from Downloads never
+// writes over the one in the synced Teams folder (or the other way round) because it was the file saved last
+const pageFileKey = () => 'page|' + String(location.href).split(/[?#]/)[0];
 
 // the merge before a write: base -> mine over theirs. Returns what to write and what to say; CATALOG becomes the result.
 function mergeInto(theirs, base) {
@@ -162,7 +180,7 @@ function mergeInto(theirs, base) {
 // one Save: merge, stamp, log, write. `team` writes the team copy (from the maintainer copy: Save team copy).
 async function saveFile({ team, theirs = null, base = undefined, handle = null }) {
   const name = team ? 'sustainment-dashboard.html' : (IS_MAINT() ? 'sustainment-dashboard-maintainer.html' : thisFileName());
-  const want = team || !IS_MAINT() ? 'team' : 'maint', key = team || !IS_MAINT() ? 'teamFile' : 'maintFile';
+  const want = team || !IS_MAINT() ? 'team' : 'maint', pid = team || !IS_MAINT() ? 'teamFile' : 'maintFile', key = team ? 'teamFile' : pageFileKey();
   let h = handle, fresh = false;
   try {
     if (!h) {
@@ -200,7 +218,7 @@ async function saveFile({ team, theirs = null, base = undefined, handle = null }
     return { how, merged: m };
   };
   try {
-    if (!h) { h = await pickFile(name, key); fresh = true; }
+    if (!h) { h = await pickFile(name, pid); fresh = true; }
     if (!h) { download(name, html); return done('downloaded'); }
     if (fresh && !/\.html?$/i.test(h.name || '')) { alert('Not saved: “' + h.name + '” is not an .html file.'); CATALOG = { ...prev, fixed: [] }; return false; }
     if (fresh && want === 'team' && /maintainer/i.test(h.name || '')) { alert('Not saved: “' + h.name + '” looks like the maintainer copy. Save the team copy under its own name.'); CATALOG = { ...prev, fixed: [] }; return false; }
@@ -226,7 +244,7 @@ function savedAs() {
 async function edSave() {
   if (!(await askWho())) return;
   if (IS_MAINT()) { const r = await saveFile({ team: false }); if (r) savedAs(); return; }
-  const h = await IDB.get('teamFile');
+  const h = await IDB.get(pageFileKey());
   if (h) { const r = await saveFile({ team: false, handle: null }); if (r) { savedAs(); afterSave(r); } return; }
   saveBox(false);
 }
@@ -255,7 +273,7 @@ async function saveGo(team) {
   else { savedAs(); afterSave(r); }
 }
 function afterSave(r) {
-  if (IS_MAINT() || !(r.how === 'downloaded' || handCopy())) return;
+  if (IS_MAINT() || !(r.how === 'downloaded' || downloadedCopy())) return;
   dlg('<header><h2 id="sdlgT">Saved: now put it back on Teams</h2><button type="button" class="x" data-e="close" aria-label="Close">×</button></header><div class="eform">'
     + '<p>Your changes are in the file' + (r.how === 'written' ? '' : ' your browser just downloaded') + '. Nobody else sees them until it is back on Teams:</p>'
     + '<ol class="steps"><li>Open the channel in Teams › <b>Files</b>.</li><li><b>Upload</b> › choose the dashboard file you just saved.</li><li>When Teams asks, choose <b>Replace</b>.</li></ol>'
@@ -292,7 +310,7 @@ function whoCancel() { dlgClose(); const r = ED.whoRes; ED.whoRes = null; r && r
 
 // ---- Recently deleted: anything deleted is kept in the file 90 days, and anyone can put it back
 function trashPut(kind, rec, extra) {
-  const e = { id: kind + ':' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: new Date().toISOString(), who: who() || 'someone', kind, rec, ...(extra || {}) };
+  const e = { id: randId(kind + ':'), t: new Date().toISOString(), who: who() || 'someone', kind, rec, ...(extra || {}) };
   CATALOG.trash = (CATALOG.trash || []).concat([e]);
   return e.id;
 }
@@ -306,16 +324,29 @@ function trashList() {
       + '<button type="button" class="btn sm" data-e="restore" data-k="' + esc(x.id) + '">Restore</button></li>').join('') + '</ul>' : '<p class="sempty">Nothing has been deleted.</p>')
     + '</div><footer><span class="sp"></span><button type="button" class="btn pri" data-e="close">Done</button></footer>', 'button');
 }
+// a thing is always put back: under a new id where its own has been taken since. Only a glossary term, whose key is the
+// term itself, waits in Recently deleted while another entry has the same term, and says so.
 function restoreTrash(id) {
   const i = (CATALOG.trash || []).findIndex(x => x.id === id); if (i < 0) return;
-  const x = CATALOG.trash[i], keys = new Set(CATALOG.items.map(ckey));
-  const putLink = c => { const it = { ...c }; if (keys.has(ckey(it))) it.id = slugId(it.name, new Set([...keys].map(k => k.slice(2)))); keys.add(ckey(it)); if (!cats().some(k => k.id === it.category)) it.category = ''; CATALOG.items.push(it); };
+  const x = CATALOG.trash[i], keys = new Set(CATALOG.items.map(c => ckey(c).slice(2)));
+  const putLink = c => { const it = { ...c }; if (keys.has(ckey(it).slice(2))) it.id = slugId(it.name, keys); keys.add(ckey(it).slice(2)); if (!cats().some(k => k.id === it.category)) it.category = ''; CATALOG.items.push(it); };
+  const freshId = (L, rec, p) => (L || []).some(n => n.id === rec.id) ? { ...rec, id: randId(p) } : rec;
+  if (x.kind === 'term' && glossary().some(g => g.term.toLowerCase() === x.rec.term.toLowerCase())) {
+    toast('There is already a term “' + x.rec.term + '”: change or delete it first. This one stays in Recently deleted.'); return;
+  }
   if (x.kind === 'link') putLink(x.rec);
-  if (x.kind === 'section') { if (!cats().some(k => k.id === x.rec.id)) CATALOG.categories.push(x.rec); (x.links || []).forEach(putLink); }
-  if (x.kind === 'term' && !glossary().some(g => g.term.toLowerCase() === x.rec.term.toLowerCase())) CATALOG.glossary.push(x.rec);
-  if (x.kind === 'notice') CATALOG.notices.push(x.rec);
-  if (x.kind === 'tool' && !(CATALOG.tools || []).some(t => t.id === x.rec.id)) CATALOG.tools = (CATALOG.tools || []).concat([x.rec]);
-  if (x.kind === 'post' || x.kind === 'keydate') { const L = SIDE[x.kind].list; CATALOG[L] = (CATALOG[L] || []).concat([x.rec]); }
+  if (x.kind === 'section') {
+    let k = x.rec;
+    if (cats().some(c => c.id === k.id)) k = { ...k, id: slugId(k.name, new Set(cats().map(c => c.id))) };
+    CATALOG.categories.push(k); (x.links || []).forEach(c => putLink({ ...c, category: k.id }));
+  }
+  if (x.kind === 'term') CATALOG.glossary.push(x.rec);
+  if (x.kind === 'notice') CATALOG.notices.push(freshId(CATALOG.notices, x.rec, 'n'));
+  if (x.kind === 'tool') {
+    const ids = new Set([...(DASH.tools || []), ...(CATALOG.tools || [])].map(t => t.id));
+    CATALOG.tools = (CATALOG.tools || []).concat([ids.has(x.rec.id) ? { ...x.rec, id: slugId(x.rec.name, ids) } : x.rec]);
+  }
+  if (x.kind === 'post' || x.kind === 'keydate') { const L = SIDE[x.kind].list; CATALOG[L] = (CATALOG[L] || []).concat([freshId(CATALOG[L], x.rec, x.kind[0])]); }
   CATALOG.trash.splice(i, 1);
   edKeep(); trashList(); toast('Restored (not saved yet)');
 }
@@ -373,7 +404,7 @@ function linkForm(key, presetCat) {
   url.addEventListener('input', () => { if (!typed) { const g = guessType(url.value); if (g) type.value = g; } share(); });
   type.addEventListener('change', share); share();
 }
-// ---- a tool's link (ORBIT, APEX and the rest): typed here, kept in the file, winning over the tool list's own
+// ---- a tool's link (APEX and any tool in the tool list): typed here, kept in the file, winning over the tool list's own
 const toolName = id => ((DASH.tools || []).find(t => t.id === id) || (CATALOG.tools || []).find(t => t.id === id && t.name) || { name: id }).name;
 // a tool added in the page (v1.19): its name, its link and a line about it; deleted to Recently deleted
 function addedToolForm(id) {
@@ -387,8 +418,13 @@ function addedToolForm(id) {
     + '<footer>' + (id ? '<button type="button" class="btn danger" data-e="delTool" data-k="' + esc(id) + '">Delete</button>' : '')
     + '<span class="sp"></span><button type="button" class="btn" data-e="close">Cancel</button>'
     + '<button type="button" class="btn pri" data-e="saveAdded" data-k="' + esc(id) + '">' + (id ? 'Save' : 'Add tool') + '</button></footer>', '#tName');
+  tryIt(false);
+}
+// the Try it line under a tool's address, kept up to date as it is typed
+function tryIt(netNote) {
   const u = document.getElementById('tUrl'), tr = document.getElementById('tTry');
-  const show = () => { const h = linkHref(u.value); tr.innerHTML = h ? '<a href="' + esc(h) + '" target="_blank" rel="noopener noreferrer">Try it</a> (opens in a new tab)' : ''; };
+  const show = () => { const h = linkHref(u.value); tr.innerHTML = h ? '<a href="' + esc(h) + '" target="_blank" rel="noopener noreferrer">Try it</a> (opens in a new tab)'
+    + (netNote && !isWeb(u.value) ? ' · a network path opens when the dashboard itself is opened from the network or this computer; a browser may refuse it from a Teams or SharePoint page' : '') : ''; };
   u.addEventListener('input', show); show();
 }
 function saveAdded(id) {
@@ -418,9 +454,7 @@ function toolForm(id) {
     + '<footer>' + (o && t.url ? '<button type="button" class="btn" data-e="toolDefault" data-k="' + esc(id) + '">Use the built-in link</button>' : '')
     + '<span class="sp"></span><button type="button" class="btn" data-e="close">Cancel</button>'
     + '<button type="button" class="btn pri" data-e="saveTool" data-k="' + esc(id) + '">Save link</button></footer>', '#tUrl');
-  const u = document.getElementById('tUrl'), tr = document.getElementById('tTry');
-  const show = () => { const h = linkHref(u.value); tr.innerHTML = h ? '<a href="' + esc(h) + '" target="_blank" rel="noopener noreferrer">Try it</a> (opens in a new tab)' + (isWeb(u.value) ? '' : ' · a network path opens when the dashboard itself is opened from the network or this computer; a browser may refuse it from a Teams or SharePoint page') : ''; };
-  u.addEventListener('input', show); show();
+  tryIt(true);
 }
 function saveTool(id, useDefault) {
   const t = (DASH.tools || []).find(x => x.id === id); if (!t) return;
@@ -598,23 +632,32 @@ function importMerge(cat, dry) {
   CATALOG.tools = (CATALOG.tools || []).concat(tnew);
   return links.length + secs.length + terms.length + news.length + posts.length + kds.length + tnew.length;
 }
+// is the version a file says wrote it (v1.14) older than this one? A file that says none is from before v1.7.
+const verBefore = (v, than) => { const a = String(v || 'v0').slice(1).split('.').map(Number), b = than.slice(1).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); } return false; };
 function importReplace() {
-  const c = IMP.cat, keepVer = CATALOG.meta.version;
-  // anything this page has that the imported file does not goes to Recently deleted, so a Replace from the wrong (or an
-  // old) file is never a loss; both files' change logs and deleted lists are kept, and the replace itself is logged
-  const by = who() || 'someone', t = new Date().toISOString(), names = new Set(c.items.map(x => x.name.toLowerCase()));
-  const gone = CATALOG.items.filter(x => !names.has(x.name.toLowerCase()))
-    .map(rec => ({ id: 'link:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, who: by, kind: 'link', rec }));
-  const seen = new Set(), log = [];
-  for (const e of (CATALOG.log || []).concat(c.log || [])) { const k = e.t + '|' + e.who + '|' + e.what; if (!seen.has(k)) { seen.add(k); log.push(e); } }
+  const c = IMP.cat, keepVer = CATALOG.meta.version, old = v => verBefore(c.meta.version, v);
+  // a part the file is too old to have (announcements and key dates came in v1.14, tools added in the page in v1.19) is
+  // kept from this page; a newer file's empty list means empty
+  const posts = old('v1.14') ? (CATALOG.posts || []) : (c.posts || []), keydates = old('v1.14') ? (CATALOG.keydates || []) : (c.keydates || []);
+  const tools = old('v1.19') ? (c.tools || []).concat((CATALOG.tools || []).filter(x => x.name && !(c.tools || []).some(y => y.id === x.id))) : (c.tools || []);
+  // EVERYTHING this page has that the imported file does not goes to Recently deleted, so a Replace from the wrong (or an
+  // old) file is never a loss: links, sections, terms, taskers (completed ones too), announcements, key dates and tools
+  // added in the page. Both files' change logs and deleted lists are kept.
+  const by = who() || 'someone', t = new Date().toISOString(), lc = s => String(s || '').toLowerCase();
+  const missing = (mine, theirs, k) => { const has = new Set((theirs || []).map(k)); return (mine || []).filter(x => !has.has(k(x))); };
+  const gone = [].concat(
+    missing(CATALOG.items, c.items, x => lc(x.name)).map(rec => ['link', rec]),
+    missing(CATALOG.categories, c.categories, x => lc(x.name)).map(rec => ['section', rec]),
+    missing(CATALOG.glossary, c.glossary, x => lc(x.term)).map(rec => ['term', rec]),
+    missing(CATALOG.notices, c.notices, x => x.id).filter(x => !(c.notices || []).some(y => lc(y.text) === lc(x.text) && y.date === x.date)).map(rec => ['notice', rec]),
+    missing(CATALOG.posts, posts, x => x.id).map(rec => ['post', rec]),
+    missing(CATALOG.keydates, keydates, x => x.id).map(rec => ['keydate', rec]),
+    missing(addedTools(), tools.filter(x => x.name), x => lc(x.name)).map(rec => ['tool', rec]))
+    .map(([kind, rec]) => ({ id: randId(kind + ':'), t, who: by, kind, rec }));
   const ids = new Set(), trash = (CATALOG.trash || []).concat(c.trash || [], gone).filter(x => !ids.has(x.id) && ids.add(x.id));
-  CATALOG = { meta: { ...c.meta }, categories: c.categories, items: c.items, notices: c.notices,
-    // a file from before v1.14 has no announcements or key dates: this page's are kept rather than emptied
-    posts: (c.posts || []).length ? c.posts : (CATALOG.posts || []), keydates: (c.keydates || []).length ? c.keydates : (CATALOG.keydates || []), glossary: c.glossary, fixed: c.fixed,
-    // a file from before v1.19 has no added tools: this page's (CCaR, from the start) are kept rather than lost
-    tools: (c.tools || []).some(x => x.name) ? c.tools : (c.tools || []).concat((CATALOG.tools || []).filter(x => x.name && !(c.tools || []).some(y => y.id === x.id))),
-    trash, log: log.sort((a, x) => a.t.localeCompare(x.t)).slice(-LOG_MAX) };
-  if (gone.length) setTimeout(() => toast(gone.length + ' link(s) the imported file did not have are in Recently deleted'), 2300);
+  CATALOG = { meta: { ...c.meta }, categories: c.categories, items: c.items, notices: c.notices, posts, keydates, glossary: c.glossary, fixed: c.fixed,
+    tools, trash, log: mergeLogs(CATALOG.log, c.log) };
+  if (gone.length) setTimeout(() => toast(gone.length + ' thing(s) the imported file did not have are in Recently deleted'), 2300);
   // what this page's file says it is stays as it is until it is saved: the version and stamp belong to the file written
   delete CATALOG.meta.updated; delete CATALOG.meta.version; if (keepVer) CATALOG.meta.version = keepVer;
   dlgClose(); ED.undo = null; edKeep();
@@ -702,7 +745,6 @@ const MAINT_HOOKS = {
         case 'sideSave': sideSave(b.dataset.kind, k); break;
         case 'sideDel': sideDel(b.dataset.kind, k); break;
         case 'allDone': allDone(); break;
-        case 'allDoneQ': break;
         case 'addTerm': termForm(''); break;
         case 'editTerm': termForm(b.dataset.t); break;
         case 'saveTerm': saveTerm(b.dataset.t); break;
@@ -718,10 +760,10 @@ const MAINT_HOOKS = {
   },
   drawBar() {
     const bar = document.getElementById('maintBar'); if (!bar) return;
-    const M = IS_MAINT();
+    const M = IS_MAINT(), nc = needsCheck().length;
     const save = '<button type="button" class="mb pri" data-e="save"' + (ED.dirty ? '' : ' aria-disabled="true"') + '>Save</button>';
     const tools = '<button type="button" class="mb" data-e="paste">Paste from Excel…</button><button type="button" class="mb" data-e="export">Export to Excel</button>'
-      + '<button type="button" class="mb" data-e="checkList">Needs checking' + (needsCheck().length ? ' <b class="cnt">' + needsCheck().length + '</b>' : '') + '</button>'
+      + '<button type="button" class="mb" data-e="checkList">Needs checking' + (nc ? ' <b class="cnt">' + nc + '</b>' : '') + '</button>'
       + '<button type="button" class="mb" data-e="trash">Recently deleted' + ((CATALOG.trash || []).length ? ' <b class="cnt">' + CATALOG.trash.length + '</b>' : '') + '</button>'
       + '<button type="button" class="mb" data-e="log">Change log</button>'
       + (M ? '' : '<button type="button" class="mb" data-e="import">Import from another copy…</button>');   // the maintainer's is in its own bar
@@ -739,7 +781,7 @@ const MAINT_HOOKS = {
         + status + '<span class="sp"></span>' + (ED.on ? tools + (ED.dirty ? '<button type="button" class="mb" data-e="discard">Discard changes</button>' : '') : '') + (ED.on || ED.dirty ? save : '');
       return;
     }
-    const teamOld = ED.teamSig !== sigOf(CATALOG);
+    const teamOld = ED.teamSig !== (ED.sig || sigOf(CATALOG));
     const fresh = !CATALOG.meta.updated && !ED.dirty;   // a copy nobody has saved yet: a new version, just downloaded
     bar.innerHTML = (fresh ? '<span class="newver"><b>New copy (' + esc(VERSION) + ').</b> Bring your links across from your last version first: '
         + '<button type="button" class="mb pri" data-e="import">Import from last version…</button></span><span class="brk"></span>' : '')
@@ -778,7 +820,6 @@ const MAINT_HOOKS = {
     + '<button type="button" class="lic ed danger" data-e="delNews" data-k="' + esc(n.id) + '" title="Delete" aria-label="Delete ' + esc(n.text) + '">' + UI.trash + '</button></span>' : '',
   glossFoot: () => ED.on ? '<div class="addsec top"><button type="button" class="btn" data-e="addTerm">+ Add a term</button></div>' : '',
   termActs: g => ED.on ? ' <button type="button" class="lic ed" data-e="editTerm" data-t="' + esc(g.term) + '" aria-label="Change ' + esc(g.term) + '">' + UI.edit + '</button><button type="button" class="lic ed danger" data-e="delTerm" data-t="' + esc(g.term) + '" aria-label="Delete ' + esc(g.term) + '">' + UI.trash + '</button>' : '',
-  // a new section joins the Everything tab; take the person there so they see it arrive
   footNote: () => IS_MAINT() ? ' Tools built here are listed in src/tools.js; their links, tools added with + Tool and the catalog are edited here, with Edit catalog.' : '',
 };
 
@@ -835,9 +876,7 @@ function exportCsv() {
   const rows = [CSV_COLS].concat(citems().sort((a, b) => cats().findIndex(k => k.id === a.category) - cats().findIndex(k => k.id === b.category) || linkOrder(a, b))
     .map(c => [c.name, c.url, (catOf(c) || {}).name || 'Other', (TYPES[c.type] || TYPES.web).label, c.note, c.date || '', c.keywords || '', c.checked || '']));
   const csv = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'sustainment-dashboard-links-' + today() + '.csv';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  download('sustainment-dashboard-links-' + today() + '.csv', csv, 'text/csv');
   toast('Exported ' + (rows.length - 1) + ' links');
 }
 
@@ -939,7 +978,7 @@ function sideSave(kind, k) {
   if (!n[D.text]) { err.textContent = kind === 'post' ? 'Write the announcement.' : 'Say what the date is.'; return; }
   if (!dateOk(n.date)) { err.textContent = 'Pick the date from the calendar.'; return; }
   if (D.link && v('sUrl')) { if (!linkOk(v('sUrl'))) { err.textContent = 'That link cannot be opened. Use ' + LINK_HELP + '.'; return; } n.url = v('sUrl'); }
-  n.id = i >= 0 ? L[i].id : kind[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  n.id = i >= 0 ? L[i].id : randId(kind[0]);
   if (i >= 0) L[i] = n; else L.push(n);
   dlgClose(); edKeep(); toast(D.add + ' ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
 }
@@ -969,7 +1008,7 @@ function saveNews(k) {
   if (!dateOk(n.date)) { err.textContent = 'Pick the due date from the calendar.'; return; }
   delete n.until;   // an end date from an announcement would hide nothing now; a tasker shows until it is deleted
   CATALOG.notices = CATALOG.notices || [];
-  if (i < 0) n.id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  if (i < 0) n.id = randId('n');
   if (i >= 0) CATALOG.notices[i] = n; else CATALOG.notices.push(n);
   CATALOG.notices.sort((a, b) => a.date.localeCompare(b.date));
   dlgClose(); edKeep(); toast('Tasker ' + (i >= 0 ? 'changed' : 'added') + ' (not saved yet)');
