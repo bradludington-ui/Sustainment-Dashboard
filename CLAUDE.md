@@ -82,7 +82,9 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   **The Easter egg (v1.23, Brad, 23 Dec 2026: "it flies at you and off the screen"):** a click on the jet runs `flyJet()`, which
   sends a full-strength copy (`.jetfly`) toward the reader and off the page, then the jet fades back. Less motion asked for:
   a fade only. v1.24 ("make the fly off smoother"): sixteen keyframes of an approach (size = 1 / distance), transform and
-  opacity only, no blur, 2.2 s; it held 60 frames a second with none dropped. The band's rows let clicks through their empty parts (`pointer-events`), so the jet is reachable and the
+  opacity only, no blur, 2.2 s. v1.25 ("even more smoother"): the flyer (`#jetfly`) is made when the page opens, so the
+  first frame has nothing to draw; it grows at a steady rate (7 to the power of an eased t) over sixty keyframes and 2.4 s,
+  and cross-fades with the band's jet. Largest growth in one frame went 5.3% → 1.8%; largest change in speed 0.25% → 0.05%. The band's rows let clicks through their empty parts (`pointer-events`), so the jet is reachable and the
   search and tabs still take their own clicks; `npm test` holds both.
 - **Edit links and the save messages are in the top bar (v1.18, Brad, 21 Dec 2026).** The edit toggle (`data-e="toggle"`,
   ✎ Edit links / ✎ Edit catalog / Done editing) is drawn by `drawBar` into `#editSlot` beside Help; the team copy's edit bar

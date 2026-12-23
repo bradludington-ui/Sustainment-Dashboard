@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.24';
+const VERSION = 'v1.25';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -657,26 +657,29 @@ async function copyLink(t) {
 // of the jet, at full strength, grows toward the reader and leaves past the bottom left; the jet in the band comes back a
 // few seconds later. Someone who has asked for less motion sees it fade out instead. Nothing is kept or counted.
 function flyJet() {
-  const j = document.getElementById('jet'); if (!j || j.classList.contains('gone')) return;
-  const r = j.getBoundingClientRect(), f = document.createElement('div');
-  f.className = 'jetfly'; f.setAttribute('aria-hidden', 'true');
+  const j = document.getElementById('jet'), f = document.getElementById('jetfly');
+  if (!j || !f || j.classList.contains('gone')) return;
+  const r = j.getBoundingClientRect();
   Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-  document.body.appendChild(f); j.classList.add('gone');
+  j.classList.add('gone');   // the jet in the band fades out as the flyer fades in: a cross-fade, never a jump
   let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch {}
   const dx = -(r.left + r.width / 2) - innerWidth * 0.3, dy = innerHeight * 0.75;
-  // v1.24 (Brad: "make the fly off smoother"): the flight is worked out as an approach, sixteen steps of it, so it grows
-  // and gathers speed as it would coming at you (size = 1 / distance), rather than three points joined by one curve. Only
-  // transform and opacity change (no blur), which the browser can draw without laying the page out again.
-  const N = 16, END = 8, k = 1 - 1 / END, frames = [];
+  // v1.25 (Brad: "even more smoother"). The flyer is made once, when the page opens (#jetfly), so its picture is already
+  // drawn and the first frame has nothing to prepare. Its size grows at a steady RATE (8 to the power of an eased t), which
+  // the eye reads as an even approach; v1.24's 1 / distance spent half its growth in the last tenth and lurched at the end.
+  // Sixty steps leave no visible corners between them, and only transform and opacity move, so the browser's compositor
+  // plays it without the page.
+  const N = 60, END = 7, frames = [];
   if (calm) frames.push({ opacity: 0.55 }, { opacity: 0 });
   else for (let i = 0; i <= N; i++) {
-    const t = i / N, sc = 1 / (1 - k * t), p = (sc - 1) / (END - 1);   // how far along: as much as it has grown
-    frames.push({ transform: 'translate(' + (dx * p).toFixed(1) + 'px,' + (dy * p).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')',
-      opacity: t < 0.25 ? 0.55 + 0.45 * t / 0.25 : t > 0.85 ? 1 - (t - 0.85) / 0.15 : 1 });
+    const t = i / N, e = t * t * (3 - 2 * t) * 0.35 + Math.pow(t, 1.7) * 0.65;   // eased in, never stalled
+    const sc = Math.pow(END, e), p = (sc - 1) / (END - 1);                       // how far along: as much as it has grown
+    frames.push({ transform: 'translate3d(' + (dx * p).toFixed(2) + 'px,' + (dy * p).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')',
+      opacity: +(t < 0.2 ? Math.sin(t / 0.2 * Math.PI / 2) : t > 0.8 ? Math.cos((t - 0.8) / 0.2 * Math.PI / 2) : 1).toFixed(3) });
   }
-  const done = () => { f.remove(); setTimeout(() => j.classList.remove('gone'), 2500); };
+  const done = () => setTimeout(() => j.classList.remove('gone'), 2500);
   if (typeof f.animate !== 'function') { done(); return; }
-  f.animate(frames, { duration: calm ? 600 : 2200, easing: 'linear', fill: 'forwards' }).onfinish = done;
+  f.animate(frames, { duration: calm ? 600 : 2400, easing: 'linear' }).onfinish = done;
 }
 
 // ---- How this page works: the questions people ask in the first week
@@ -720,7 +723,7 @@ function boot() {
     + '<div class="sbox" role="search">' + UI.search + '<label class="vh" for="q">Search the tools and the catalog</label>'
     + '<input id="q" type="search" placeholder="Search tools, trackers, forms and websites" autocomplete="off"><kbd>/</kbd></div></div>'
     + '<nav id="heroTabs" aria-label="Show"></nav></div>'
-    + '<main id="main" tabindex="-1"></main>'
+    + '<main id="main" tabindex="-1"></main><div class="jetfly" id="jetfly" aria-hidden="true"></div>'
     + '<div class="toast" id="toast" role="status" hidden></div>'
     + '<dialog class="sdlg" id="hdlg" aria-labelledby="hdlgT"></dialog>'
     + '<dialog class="sdlg" id="sdlg" aria-labelledby="sdlgT"></dialog>';

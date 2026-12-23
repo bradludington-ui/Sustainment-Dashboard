@@ -550,9 +550,10 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   const box = await j.$eval('#jet', e => { const r = e.getBoundingClientRect(); return { x: r.right - 120, y: r.top + 60 }; });
   ok(await j.evaluate(({ x, y }) => document.elementFromPoint(x, y).id === 'jet', box), 'the jet can be clicked where nothing else sits over it');
   await j.mouse.click(box.x, box.y);
-  ok(await j.evaluate(() => !!document.querySelector('.jetfly') && document.getElementById('jet').classList.contains('gone')), 'a click sends the jet off and empties its place');
-  await j.waitForFunction(() => !document.querySelector('.jetfly'), null, { timeout: 4000 });
-  await j.waitForFunction(() => !document.getElementById('jet').classList.contains('gone'), null, { timeout: 5000 });
+  ok(await j.evaluate(() => document.getElementById('jetfly').getAnimations().length === 1 && document.getElementById('jet').classList.contains('gone')), 'a click sends the jet off and empties its place');
+  await j.waitForFunction(() => !document.getElementById('jetfly').getAnimations().length, null, { timeout: 5000 });
+  ok(await j.$eval('#jetfly', e => getComputedStyle(e).opacity === '0'), 'once it has flown, the flyer is out of sight again');
+  await j.waitForFunction(() => !document.getElementById('jet').classList.contains('gone'), null, { timeout: 6000 });
   ok(true, 'the flying jet leaves the page, and the jet comes back to the band');
   await j.click('#q'); ok(await j.evaluate(() => document.activeElement.id === 'q'), 'the search box beside the jet still takes a click');
   await j.click('.tabs [data-tab="files"]'); ok(await j.evaluate(() => S.tab === 'files'), 'the tabs under the jet still take a click');
