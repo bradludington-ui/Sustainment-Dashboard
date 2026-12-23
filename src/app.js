@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.22';
+const VERSION = 'v1.23';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -653,6 +653,27 @@ async function copyLink(t) {
 }
 
 
+// ---- the Easter egg (v1.23, Brad, 23 Dec 2026: "If you click the plane image, it flies at you and off the screen"). A copy
+// of the jet, at full strength, grows toward the reader and leaves past the bottom left; the jet in the band comes back a
+// few seconds later. Someone who has asked for less motion sees it fade out instead. Nothing is kept or counted.
+function flyJet() {
+  const j = document.getElementById('jet'); if (!j || j.classList.contains('gone')) return;
+  const r = j.getBoundingClientRect(), f = document.createElement('div');
+  f.className = 'jetfly'; f.setAttribute('aria-hidden', 'true');
+  Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.appendChild(f); j.classList.add('gone');
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch {}
+  const dx = -(r.left + r.width / 2) - innerWidth * 0.3, dy = innerHeight * 0.75;
+  const frames = calm ? [{ opacity: 0.55 }, { opacity: 0 }] : [
+    { transform: 'translate(0,0) scale(1)', opacity: 0.55, filter: 'blur(0px)' },
+    { transform: 'translate(' + dx * 0.15 + 'px,' + dy * 0.1 + 'px) scale(1.6)', opacity: 1, filter: 'blur(0px)', offset: 0.3 },
+    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(8)', opacity: 1, filter: 'blur(2px)' },
+  ];
+  const done = () => { f.remove(); setTimeout(() => j.classList.remove('gone'), 2500); };
+  if (typeof f.animate !== 'function') { done(); return; }
+  f.animate(frames, { duration: calm ? 600 : 1500, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).onfinish = done;
+}
+
 // ---- How this page works: the questions people ask in the first week
 function openHelp() {
   const d = document.getElementById('hdlg');
@@ -690,7 +711,7 @@ function boot() {
     + '<div class="tr"><span id="editSlot"></span><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
     + (IS_MAINT() ? '<button type="button" class="gear" id="gear" aria-haspopup="dialog" title="Settings: latest versions">' + UI.gear + '<span>Settings</span></button>' : '') + '</div></header>'
     + '<div class="maint" id="maintBar"></div>'
-    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
+    + '<div class="hero2"><div class="jet" id="jet" aria-hidden="true"></div><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
     + '<div class="sbox" role="search">' + UI.search + '<label class="vh" for="q">Search the tools and the catalog</label>'
     + '<input id="q" type="search" placeholder="Search tools, trackers, forms and websites" autocomplete="off"><kbd>/</kbd></div></div>'
     + '<nav id="heroTabs" aria-label="Show"></nav></div>'
@@ -713,6 +734,7 @@ function boot() {
   document.addEventListener('click', e => {
     if (IS_MAINT() && e.target.closest('#gear')) { openSettings(); return; }
     if (e.target.closest('#helpBtn')) { openHelp(); return; }
+    if (e.target.closest('#jet')) { flyJet(); return; }
     if (e.target.closest('[data-x="close-help"]')) { document.getElementById('hdlg').close(); return; }
     const tb = e.target.closest('[data-tab]');
     if (tb) {
