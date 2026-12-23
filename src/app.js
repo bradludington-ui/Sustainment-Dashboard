@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.23';
+const VERSION = 'v1.24';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -664,14 +664,19 @@ function flyJet() {
   document.body.appendChild(f); j.classList.add('gone');
   let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch {}
   const dx = -(r.left + r.width / 2) - innerWidth * 0.3, dy = innerHeight * 0.75;
-  const frames = calm ? [{ opacity: 0.55 }, { opacity: 0 }] : [
-    { transform: 'translate(0,0) scale(1)', opacity: 0.55, filter: 'blur(0px)' },
-    { transform: 'translate(' + dx * 0.15 + 'px,' + dy * 0.1 + 'px) scale(1.6)', opacity: 1, filter: 'blur(0px)', offset: 0.3 },
-    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(8)', opacity: 1, filter: 'blur(2px)' },
-  ];
+  // v1.24 (Brad: "make the fly off smoother"): the flight is worked out as an approach, sixteen steps of it, so it grows
+  // and gathers speed as it would coming at you (size = 1 / distance), rather than three points joined by one curve. Only
+  // transform and opacity change (no blur), which the browser can draw without laying the page out again.
+  const N = 16, END = 8, k = 1 - 1 / END, frames = [];
+  if (calm) frames.push({ opacity: 0.55 }, { opacity: 0 });
+  else for (let i = 0; i <= N; i++) {
+    const t = i / N, sc = 1 / (1 - k * t), p = (sc - 1) / (END - 1);   // how far along: as much as it has grown
+    frames.push({ transform: 'translate(' + (dx * p).toFixed(1) + 'px,' + (dy * p).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')',
+      opacity: t < 0.25 ? 0.55 + 0.45 * t / 0.25 : t > 0.85 ? 1 - (t - 0.85) / 0.15 : 1 });
+  }
   const done = () => { f.remove(); setTimeout(() => j.classList.remove('gone'), 2500); };
   if (typeof f.animate !== 'function') { done(); return; }
-  f.animate(frames, { duration: calm ? 600 : 1500, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).onfinish = done;
+  f.animate(frames, { duration: calm ? 600 : 2200, easing: 'linear', fill: 'forwards' }).onfinish = done;
 }
 
 // ---- How this page works: the questions people ask in the first week

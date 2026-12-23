@@ -81,7 +81,8 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   on `#jet` (`.hero2 > .jet`, style.css), faded in from the left at 55%; the CSP's `img-src data:` allows it. Hidden at phone width.
   **The Easter egg (v1.23, Brad, 23 Dec 2026: "it flies at you and off the screen"):** a click on the jet runs `flyJet()`, which
   sends a full-strength copy (`.jetfly`) toward the reader and off the page, then the jet fades back. Less motion asked for:
-  a fade only. The band's rows let clicks through their empty parts (`pointer-events`), so the jet is reachable and the
+  a fade only. v1.24 ("make the fly off smoother"): sixteen keyframes of an approach (size = 1 / distance), transform and
+  opacity only, no blur, 2.2 s; it held 60 frames a second with none dropped. The band's rows let clicks through their empty parts (`pointer-events`), so the jet is reachable and the
   search and tabs still take their own clicks; `npm test` holds both.
 - **Edit links and the save messages are in the top bar (v1.18, Brad, 21 Dec 2026).** The edit toggle (`data-e="toggle"`,
   ✎ Edit links / ✎ Edit catalog / Done editing) is drawn by `drawBar` into `#editSlot` beside Help; the team copy's edit bar
