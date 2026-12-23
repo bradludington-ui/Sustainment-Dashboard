@@ -67,7 +67,7 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
   deleted and Import carry it unchanged. `taskers()` sorts soonest due first; past due says Overdue (colour AND word).
   The done box (`doneNews`, every copy, no Edit links needed; it asks the name once for the log) stores `done` (the day),
   `doneT` (when) and `doneBy`, and moves the tasker to **Recently completed** under the tracker (v1.16, Brad, 21 Dec 2026),
-  latest on top (`completed()`), five shown; **See all** (`allDone`) lists every tasker ever completed, with a filter.
+  latest on top (`completed()`), six showing and the rest by scrolling (v1.20); **See all** (`allDone`) lists every tasker ever completed, with a filter.
   Completed taskers are kept for good (no Clear done); untick reopens. An older file's `until` and `url` are kept but
   not offered.
 - **Announcements and Key dates sit beside the tracker (v1.14, Brad, 21 Dec 2026, in place of Coming up).** Two catalog
@@ -78,7 +78,14 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
 - **The welcome band is slim (v1.17, Brad, 21 Dec 2026: "Readiness starts here", and the F-35 "as a silhouette in the
   background").** Small "Sustainment Finance" over the motto (v1.18: "Readiness Starts Here", bold over a gold bar, `.motto`), the search beside them, the tabs below; Links updated sits in the
   small label. The jet is Brad's own photo, cut out (clouds and smoke trail removed) and stored as a ~19 KB WebP `data:` address
-  in `.hero2::after` (style.css), faded in from the left at 55%; the CSP's `img-src data:` allows it. Hidden at phone width.
+  on `#jet` (`.hero2 > .jet`, style.css), faded in from the left at 55%; the CSP's `img-src data:` allows it. Hidden at phone width.
+  **The Easter egg (v1.23, Brad, 23 Dec 2026: "it flies at you and off the screen"):** a click on the jet runs `flyJet()`, which
+  sends a full-strength copy (`.jetfly`) toward the reader and off the page, then the jet fades back. Less motion asked for:
+  a fade only. v1.24 ("make the fly off smoother"): sixteen keyframes of an approach (size = 1 / distance), transform and
+  opacity only, no blur, 2.2 s. v1.25 ("even more smoother"): the flyer (`#jetfly`) is made when the page opens, so the
+  first frame has nothing to draw; it grows at a steady rate (7 to the power of an eased t) over sixty keyframes and 2.4 s,
+  and cross-fades with the band's jet. Largest growth in one frame went 5.3% → 1.8%; largest change in speed 0.25% → 0.05%. The band's rows let clicks through their empty parts (`pointer-events`), so the jet is reachable and the
+  search and tabs still take their own clicks; `npm test` holds both.
 - **Edit links and the save messages are in the top bar (v1.18, Brad, 21 Dec 2026).** The edit toggle (`data-e="toggle"`,
   ✎ Edit links / ✎ Edit catalog / Done editing) is drawn by `drawBar` into `#editSlot` beside Help; the team copy's edit bar
   (`#maintBar`) is hidden until editing or unsaved changes. What a save did (saved, downloaded, could not write, team copy
@@ -145,6 +152,9 @@ that is APEX alone (in `bradludington-ui/orbit-board`); ORBIT and the tools stil
     as of the last edit, for the bar.
   - **A CSS rule whose first line is deleted swallows the rule after it** (the parser reads the leftover as a selector):
     after removing CSS, check the rules still exist (`document.styleSheets`), as the review did.
+- **Help says how to sync (v1.22, Brad, 22 Dec 2026: "Add it to the help button").** "Is there an easier way to save?" in
+  `openHelp()` is the step-by-step for syncing the Teams folder and the four things that get in the way. Keep it in step
+  with how Save works: a change to the first Save, the browsers it writes in, or Import's button names changes it too.
 - **`npm test`** drives the page in Chromium end to end (`tools/editor-test.mjs`); run it with `npm run check` before a
   commit that touches app.js, edit.js or maint.js.
 - Check appearance with `npm run shoot` at 1440, 1366 and a phone width (420) before calling a change done

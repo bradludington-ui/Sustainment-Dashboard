@@ -543,6 +543,24 @@ ok((await r2.$$eval('#main .scard h3', a => a.map(x => x.textContent))).filter(x
   ok(reads <= 2, 'a draw reads the pins once, not once per row', String(reads));
   await c9.close();
 }
+// v1.23 (Brad, 23 Dec 2026): click the jet and it flies at you and off the screen, then comes back; clicks around it still work
+{
+  const c10 = await b.newContext({ viewport: { width: 1366, height: 800 } }); const j = await c10.newPage(); j.on('pageerror', e => errs.push('jet: ' + e.message));
+  await j.goto('file://' + ROOT + 'sustainment-dashboard.html');
+  const box = await j.$eval('#jet', e => { const r = e.getBoundingClientRect(); return { x: r.right - 120, y: r.top + 60 }; });
+  ok(await j.evaluate(({ x, y }) => document.elementFromPoint(x, y).id === 'jet', box), 'the jet can be clicked where nothing else sits over it');
+  await j.mouse.click(box.x, box.y);
+  ok(await j.evaluate(() => document.getElementById('jetfly').getAnimations().length === 1 && document.getElementById('jet').classList.contains('gone')), 'a click sends the jet off and empties its place');
+  await j.waitForFunction(() => !document.getElementById('jetfly').getAnimations().length, null, { timeout: 5000 });
+  ok(await j.$eval('#jetfly', e => getComputedStyle(e).opacity === '0'), 'once it has flown, the flyer is out of sight again');
+  await j.waitForFunction(() => !document.getElementById('jet').classList.contains('gone'), null, { timeout: 6000 });
+  ok(true, 'the flying jet leaves the page, and the jet comes back to the band');
+  await j.click('#q'); ok(await j.evaluate(() => document.activeElement.id === 'q'), 'the search box beside the jet still takes a click');
+  await j.click('.tabs [data-tab="files"]'); ok(await j.evaluate(() => S.tab === 'files'), 'the tabs under the jet still take a click');
+  await j.setViewportSize({ width: 420, height: 800 });
+  ok(await j.$eval('#jet', e => getComputedStyle(e).display === 'none'), 'no jet at phone width');
+  await c10.close();
+}
 console.log('page errors:', errs.length ? errs : 'none'); await b.close();
 if (failed || errs.length) { console.error(failed + ' FAILING, ' + errs.length + ' page error(s)'); process.exit(1); }
 console.log('ALL PASSED');

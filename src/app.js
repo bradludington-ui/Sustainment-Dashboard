@@ -4,7 +4,7 @@
 // pinned and what was opened lately.
 
 // this program's version: shown in the footer, and written into every file it saves, so a file says which version wrote it
-const VERSION = 'v1.21';
+const VERSION = 'v1.25';
 const STATUS = {
   live:    { label: 'Live',           cls: 'st-live',    order: 0 },
   dev:     { label: 'In development', cls: 'st-dev',     order: 1 },
@@ -653,6 +653,35 @@ async function copyLink(t) {
 }
 
 
+// ---- the Easter egg (v1.23, Brad, 23 Dec 2026: "If you click the plane image, it flies at you and off the screen"). A copy
+// of the jet, at full strength, grows toward the reader and leaves past the bottom left; the jet in the band comes back a
+// few seconds later. Someone who has asked for less motion sees it fade out instead. Nothing is kept or counted.
+function flyJet() {
+  const j = document.getElementById('jet'), f = document.getElementById('jetfly');
+  if (!j || !f || j.classList.contains('gone')) return;
+  const r = j.getBoundingClientRect();
+  Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  j.classList.add('gone');   // the jet in the band fades out as the flyer fades in: a cross-fade, never a jump
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch {}
+  const dx = -(r.left + r.width / 2) - innerWidth * 0.3, dy = innerHeight * 0.75;
+  // v1.25 (Brad: "even more smoother"). The flyer is made once, when the page opens (#jetfly), so its picture is already
+  // drawn and the first frame has nothing to prepare. Its size grows at a steady RATE (8 to the power of an eased t), which
+  // the eye reads as an even approach; v1.24's 1 / distance spent half its growth in the last tenth and lurched at the end.
+  // Sixty steps leave no visible corners between them, and only transform and opacity move, so the browser's compositor
+  // plays it without the page.
+  const N = 60, END = 7, frames = [];
+  if (calm) frames.push({ opacity: 0.55 }, { opacity: 0 });
+  else for (let i = 0; i <= N; i++) {
+    const t = i / N, e = t * t * (3 - 2 * t) * 0.35 + Math.pow(t, 1.7) * 0.65;   // eased in, never stalled
+    const sc = Math.pow(END, e), p = (sc - 1) / (END - 1);                       // how far along: as much as it has grown
+    frames.push({ transform: 'translate3d(' + (dx * p).toFixed(2) + 'px,' + (dy * p).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')',
+      opacity: +(t < 0.2 ? Math.sin(t / 0.2 * Math.PI / 2) : t > 0.8 ? Math.cos((t - 0.8) / 0.2 * Math.PI / 2) : 1).toFixed(3) });
+  }
+  const done = () => setTimeout(() => j.classList.remove('gone'), 2500);
+  if (typeof f.animate !== 'function') { done(); return; }
+  f.animate(frames, { duration: calm ? 600 : 2400, easing: 'linear' }).onfinish = done;
+}
+
 // ---- How this page works: the questions people ask in the first week
 function openHelp() {
   const d = document.getElementById('hdlg');
@@ -666,7 +695,15 @@ function openHelp() {
     + q('How do I find something fast?', 'Press / anywhere and type. Search covers the tools, every link, their notes and keywords, and the glossary. The tabs narrow it: Files, Websites, Forms, and your service’s own tab.')
     + q('Can I add or fix a link myself?', 'Yes, anyone can. Press <b>Edit links</b> at the top, type your name once, then use <b>+ Link</b> on a section, or the pencil and bin on a link. Deleted things go to <b>Recently deleted</b>, where anyone can restore them, and the <b>Change log</b> shows who changed what.')
     + q('How do I save my changes back to Teams?', 'Press <b>Save</b>. If others may have changed the dashboard since you opened it, download it from Teams again and choose it in step 1: your changes are added to theirs, so nobody’s work is lost. Then in Teams: the channel’s <b>Files</b> › <b>Upload</b> › your saved file › <b>Replace</b>.')
-    + q('Is there an easier way to save?', 'Yes: sync the Teams folder once. In Teams, open the channel’s <b>Files</b> and choose <b>Sync</b> (or <b>Add shortcut to OneDrive</b>). The folder then appears in File Explorer. Open the dashboard from there, bookmark it, and Save goes straight back to Teams, merging with anyone else’s changes, with no download or upload.')
+    + q('Is there an easier way to save? (sync the Teams folder)', '<p>Yes. Do this once on your computer, and Save goes straight back to Teams, merging with anyone else’s changes, with no download or upload.</p>'
+      + '<ol><li><b>Sync the folder.</b> In Teams, open the channel’s <b>Files</b> tab and choose <b>Sync</b> (or <b>Add shortcut to OneDrive</b>). The folder appears in File Explorer, under your organization’s name or inside OneDrive.</li>'
+      + '<li><b>Open the dashboard from there, in Edge or Chrome.</b> In File Explorer, right-click the dashboard file › <b>Open with</b> › <b>Microsoft Edge</b>. Bookmark the page and use the bookmark from now on, not the Teams link. (Firefox cannot write a file in place: there Save downloads a copy.)</li>'
+      + '<li><b>The first Save.</b> The browser asks which file to save to: choose the same dashboard file in the synced folder, then allow it to save changes. After that, Save just saves.</li></ol>'
+      + '<p><b>If something gets in the way:</b></p><ul>'
+      + '<li>No <b>Sync</b> button, or it is greyed out: your IT has turned it off for this site. Save, then upload the file back to Teams (the question above).</li>'
+      + '<li>Saved, but nobody else sees it: check OneDrive is signed in and not paused (the cloud icon in the taskbar).</li>'
+      + '<li>A second copy appears with a computer’s name added: two people saved at the same moment. Nothing is lost: open the dashboard, Edit links › <b>Import from another copy…</b>, choose that copy, then <b>Add the ones I don’t have</b>.</li>'
+      + '<li>Save asks for the file again: your browser forgot it (its site data was cleared). Choose the same file again.</li></ul>')
     + q('A link does not work, or something is missing.', CATALOG.meta.contact ? 'Use the flag (⚑) on the link to report it, or Suggest a link at the top. Both open an email to ' + esc(CATALOG.meta.contact) + ' with the details filled in.'
       : 'Tell the person who looks after the dashboard.')
     + q('Can I use it on my phone?', 'Not in the Teams phone app, which cannot run a page like this one. Use it on a computer, in Edge or Chrome.')
@@ -682,11 +719,11 @@ function boot() {
     + '<div class="tr"><span id="editSlot"></span><span id="suggestSlot"></span><button type="button" class="tpill" id="helpBtn" aria-haspopup="dialog">' + UI.help + 'Help</button><a class="tpill" href="#pinned">' + UI.pinOn + 'Pinned <b id="pinCount"></b></a>'
     + (IS_MAINT() ? '<button type="button" class="gear" id="gear" aria-haspopup="dialog" title="Settings: latest versions">' + UI.gear + '<span>Settings</span></button>' : '') + '</div></header>'
     + '<div class="maint" id="maintBar"></div>'
-    + '<div class="hero2"><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
+    + '<div class="hero2"><div class="jet" id="jet" aria-hidden="true"></div><div class="hrow"><h2><small>Sustainment Finance<span id="updStamp"></span></small><span class="motto">Readiness Starts Here</span></h2>'
     + '<div class="sbox" role="search">' + UI.search + '<label class="vh" for="q">Search the tools and the catalog</label>'
     + '<input id="q" type="search" placeholder="Search tools, trackers, forms and websites" autocomplete="off"><kbd>/</kbd></div></div>'
     + '<nav id="heroTabs" aria-label="Show"></nav></div>'
-    + '<main id="main" tabindex="-1"></main>'
+    + '<main id="main" tabindex="-1"></main><div class="jetfly" id="jetfly" aria-hidden="true"></div>'
     + '<div class="toast" id="toast" role="status" hidden></div>'
     + '<dialog class="sdlg" id="hdlg" aria-labelledby="hdlgT"></dialog>'
     + '<dialog class="sdlg" id="sdlg" aria-labelledby="sdlgT"></dialog>';
@@ -705,6 +742,7 @@ function boot() {
   document.addEventListener('click', e => {
     if (IS_MAINT() && e.target.closest('#gear')) { openSettings(); return; }
     if (e.target.closest('#helpBtn')) { openHelp(); return; }
+    if (e.target.closest('#jet')) { flyJet(); return; }
     if (e.target.closest('[data-x="close-help"]')) { document.getElementById('hdlg').close(); return; }
     const tb = e.target.closest('[data-tab]');
     if (tb) {
